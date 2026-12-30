@@ -198,6 +198,7 @@ function swapSides(m) {
 
 export function tick(m, dt) {
   for (const p of m.players) {
+    if (p.mute > 0) p.mute -= dt;
     p.cool = Math.max(0, p.cool - dt); p.bloom = Math.max(0, p.bloom - dt * .09);
     if (p.reload > 0 && p.hp > 0 && (p.reload -= dt) <= 0) {
       const g = p.guns[p.gun], n = Math.min(WEAPONS[p.gun].mag - g.mag, g.reserve);
@@ -362,6 +363,7 @@ const go = (p, key, ...stops) => {
 
 function botGoal(m, p, mates) {
   const ai = p.ai, b = m.bomb, seed = p.id;
+  if (ai.help) { if (b.state !== 'planted' && m.clock > ai.help.until) return go(p, 'help' + ai.help.until, ai.help); ai.help = null; }
   if (p.team === 'A') {
     if (b.state === 'planted') { ai.spot ??= spotIn(m, b.site); return go(p, 'guard', ai.spot); }
     if (b.state === 'dropped') {

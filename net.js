@@ -1,6 +1,7 @@
 // Zenqa — room rules for playing with friends. No network and no DOM here, so it runs in Node.
 // One phone (the host) runs the match. The others send input and draw the snapshots they get back.
 import { RULES, WEAPONS, createMatch, applyHit, damageFor, hasLineOfSight, isWalkable, startAction, stopAction, switchGun, reload, buy, wrap } from './core.js';
+import { speak } from './guide.js';
 
 /* ---------- Code and link ---------- */
 const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0 O 1 I L
@@ -71,7 +72,7 @@ export function applyInput(r, m, id, i, dt) {
 export function applyDo(r, m, id, kind, v) {
   const p = mine(r, m, id);
   if (!p || p.hp <= 0) return;
-  if (kind === 'buy') buy(m, p.id, String(v)); else if (kind === 'reload') reload(m, p.id);
+  if (kind === 'buy') buy(m, p.id, String(v)); else if (kind === 'reload') reload(m, p.id); else if (kind === 'say') speak(m, p.id, v);
   else if (kind === 'gun' && Object.hasOwn(p.guns, v) && p.gun !== v) switchGun(m, p.id);
 }
 // The shooter's phone says what it hit; the host checks weapon, rhythm, ammo, sight and direction.

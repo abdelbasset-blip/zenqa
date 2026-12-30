@@ -85,6 +85,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-of
   <button id="bFire">ضرب</button><button id="bFire2">ضرب</button>
   <button id="bReload">عمّر</button><button id="bGun">بدّل</button><button id="bScope">منظار</button>
   <button id="bAct" hidden></button>
+  <div id="goals"></div><div id="talk"></div>
+  <button id="bSay" aria-label="رسالة سريعة">رسالة</button><div id="says" hidden></div>
+  <div id="lesson" hidden></div><div id="hintZone" hidden></div><button id="skip" hidden>فوّت التدريب</button>
   <button id="bPause" aria-label="توقيف">II</button><button id="bBuy">شراء</button>
   <button id="bFast" hidden>سرّع ×3</button>
 </div>
@@ -120,10 +123,25 @@ tr.me td:nth-child(-n+3){color:var(--sun);font-weight:800}
   <div class="row" id="oSide"><span>تبدا</span><button data-v="A">مهاجم</button><button data-v="D">مدافع</button></div>
   <div class="row" id="oLevel"><span>المستوى</span><button data-v="easy">ساهل</button><button data-v="normal">متوسط</button><button data-v="hard">صعيب</button></div>
   <button class="go" id="play">العب ضد الـ bots</button>
-  <button class="go alt" id="friends">العب مع أصحابك</button>
+  <div class="row two"><button class="go alt" id="friends">العب مع أصحابك</button><button class="go calm" id="learn">تدريب (دقيقة)</button></div>
 </div></div>
 <style>
-.go.alt{background:var(--sun);color:#2b1a00;margin-top:8px}
+.go.alt{background:var(--sun);color:#2b1a00}
+#menu .two{margin:8px 0 0}#menu .two .go{flex:1;width:auto;font:400 19px/1 Lalezar,Tajawal;min-height:48px;padding-top:5px}.go.calm{background:var(--sea)}.row button.go.alt{background:var(--sun)}.row button.go.calm{background:var(--sea)}
+#done .go{margin-top:8px}
+#goals b{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:5px;font:700 13px/1 Tajawal,system-ui;direction:ltr;white-space:nowrap;opacity:.8}
+#goals i{font:400 18px/1 Lalezar,Tajawal;font-style:normal;min-width:26px;height:26px;padding:5px 4px 0;text-align:center;border-radius:7px;background:#07323ccc;border:2px solid var(--lime)}
+#goals .go1{opacity:1}#goals .go1 i{background:var(--sun);color:#2b1a00;border-color:#2b1a00;text-shadow:none}#goals .call i{background:var(--red)}
+#goals{inset:0}#hud #bSay{left:88px;top:calc(42% + 5px);width:48px;height:48px;font-size:12px}
+#says{left:10px;top:120px;width:250px;display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#07323ce6;padding:8px;border-radius:12px}
+#hud #says button{position:static;width:auto;height:44px;border-radius:8px;border:0;background:#fff8e826;font-size:15px}
+#talk{left:138px;top:12px;max-width:190px;font-size:14px;font-weight:700}#talk div{background:#07323ccc;border-radius:7px;padding:4px 9px 2px;margin-bottom:3px;width:fit-content}#talk span{color:#9bd0ff}
+#lesson{top:52px;left:50%;transform:translateX(-50%);width:min(430px,52%);background:#07323ce6;border-radius:11px;padding:9px 14px;text-align:center;font-weight:700;font-size:17px}
+#lesson small{display:block;color:var(--sun);font-size:13px}
+#hud #skip{left:136px;top:8px;width:119px;height:44px;border-radius:10px}
+.hint{animation:hint 1s infinite alternate}@keyframes hint{to{box-shadow:0 0 0 12px #ffc14577}}
+#hintZone{width:84px;height:84px;margin:-42px;border-radius:50%;border:3px solid var(--sun);top:62%;animation:hint 1s infinite alternate}
+.train #top,.train #bSay,.train #bBuy,.train #msg{display:none!important}
 input[type=text]{flex:1;min-height:48px;border-radius:9px;border:2px solid #fff8e855;background:#fff8e81a;color:inherit;font:700 18px/1 Tajawal,system-ui;padding:0 12px;user-select:text;-webkit-user-select:text}
 #rCode{direction:ltr;text-align:center;letter-spacing:5px;text-transform:uppercase}
 #rIn .go,#rHall .go{min-height:48px;font-size:21px}#rIn .row .go{flex:0 0 38%;width:auto}#rNote{min-height:1.4em;margin:0 0 8px;color:var(--sun);font-weight:700;overflow-wrap:anywhere}
@@ -156,8 +174,12 @@ input[type=text]{flex:1;min-height:48px;border-radius:9px;border:2px solid #fff8
   <div class="row"><button class="go" id="resume" style="flex:2">كمّل</button><button id="quit">القائمة</button></div>
   <div class="row"><span>الحساسية</span><input type="range" id="sens" min="0.4" max="2.2" step="0.1" aria-label="حساسية التصويب"></div>
   <div class="row" id="oAuto"><span>ضرب آلي</span><button data-v="0">لا</button><button data-v="1">إيه، كي نصوّب على خصم</button></div>
+  <div class="row" id="oWay"><span>أسهم الطريق</span><button data-v="1">شاعلة</button><button data-v="0">طافية</button></div>
   <div class="row" id="oSound"><span>الصوت</span><button data-v="1">شاعل</button><button data-v="0">طافي</button></div>
 </div></div>
+<div class="panel box" id="done" hidden><div class="in"><h2>صايي، راك تعرف تلعب!</h2>
+  <p>بقات حاجة وحدة: كي تكون مدافع، تمنعهم يزرعو القنبلة. وإذا زرعوها، روح ليها وخلّي صبعك على "فكك".</p>
+  <button class="go" id="dPlay">العب ضد الـ bots</button><button class="go alt" id="dFriends">العب مع أصحابك</button><button class="go calm" id="dMenu">القائمة</button></div></div>
 <div class="panel" id="load"><div class="in" style="margin:auto"><h1>زنقة</h1><p id="loadT">الحومة راهي تتبنى…</p></div></div>
 </div>
 
@@ -169,10 +191,11 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 import * as G from './core.js';
 import * as Room from './net.js';
 import { openLink } from './link.js';
+import * as Guide from './guide.js';
 const { RULES, WEAPONS, MAP, EYE, floorY } = G, { CELL, COLS, ROWS, STEP, level, boxH } = MAP;
 const $ = id => document.getElementById(id), stage = $('stage');
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const opt = { side: 'A', level: 'easy', sens: 1, auto: 0, sound: 1 };
+const opt = { side: 'A', level: 'easy', sens: 1, auto: 0, sound: 1, way: 1, trained: 0 };
 try { Object.assign(opt, JSON.parse(localStorage.getItem('zenqa') || '{}')); } catch {}
 const save = () => { try { localStorage.setItem('zenqa', JSON.stringify(opt)); } catch {} };
 const hash = (a, b, c = 0) => { let h = Math.imul(a + 71, 374761393) ^ Math.imul(b + 13, 668265263) ^ Math.imul(c + 7, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -420,12 +443,54 @@ const shotSound = (gun, pos) => { const [v, f, l, b] = SHOT[gun]; hiss(pos, v, f
 /* ---------- Game state ---------- */
 let m = null, mode = 'menu', scoped = false, shake = 0, kick = 0, bob = 0, speed = 1, beep = 0, step = 0, hurtA = 0, hitA = 0, dirA = 0, dirFrom = null, my = 0, viewId = 0, eyeY = 2, lastGun = '', swapT = 0, msgT = 0, foeSeen = [], foeT = 0;
 const me = () => m.players[my], mine = p => p.team === me().team;
-const show = id => { for (const k of ['menu', 'room', 'shop', 'pause', 'load']) $(k).hidden = k !== id; $('hud').hidden = mode === 'menu' || mode === 'room' || id === 'pause'; };
+const show = id => { for (const k of ['menu', 'room', 'shop', 'pause', 'load', 'done']) $(k).hidden = k !== id; $('hud').hidden = mode === 'menu' || mode === 'room' || id === 'pause' || id === 'done'; };
 function say(big, small = '', t = 2.6) { $('msg').replaceChildren(); if (big) { const s = document.createElement('strong'); s.textContent = big; $('msg').append(s, small); } msgT = t; }
 function start(state) {
+  endTraining();
   my = 0; m = state || G.createMatch({ seed: (Math.random() * 1e9) | 0, difficulty: opt.level, side: opt.side });
   mode = 'play'; viewId = 0; $('feed').replaceChildren(); clearInput(); resetPeople(); handle(); eyeY = floorY(me().x, me().z) + EYE;
   if (state) pause(); else if (m.phase === 'buy') openShop();
+}
+/* training, way to the goal, quick messages: rules in guide.js */
+let train = null, calls = [], wayT = 0, way = { points: [], dist: 0 }, goal = null;
+function endTraining() { train = null; stage.classList.remove('train'); for (const k of ['lesson', 'hintZone', 'skip']) $(k).hidden = true; document.querySelectorAll('.hint').forEach(e => e.classList.remove('hint')); calls = []; $('talk').replaceChildren(); $('says').hidden = true; }
+function startLessons() { start(); m = G.createMatch({ seed: 1, difficulty: 'easy', side: 'A' }); train = Guide.startTraining(m); show(null); say(''); resetPeople(); viewId = my; eyeY = floorY(me().x, me().z) + EYE; stage.classList.add('train'); $('skip').hidden = false; train.yaw = me().yaw; lesson(); }
+function lesson() {
+  const l = Guide.LESSONS[train.i], mouse = !matchMedia('(pointer:coarse)').matches; if (!l) return;
+  const n = document.createElement('small'); n.textContent = `${train.i + 1} من ${Guide.LESSONS.length}`; $('lesson').replaceChildren(n, mouse ? l.mouse : l.text); $('lesson').hidden = l.id === 'buy';
+  document.querySelectorAll('.hint').forEach(e => e.classList.remove('hint')); const zone = l.hint === 'left' || l.hint === 'right'; $('hintZone').hidden = !zone || mouse; if (zone) $('hintZone').style.left = l.hint === 'left' ? '20%' : '66%'; else if (l.hint) $(l.hint).classList.add('hint');
+  if (l.id === 'shoot') { resetPeople(); foeT = 0; } if (l.id === 'buy') { clearInput(); openShop(); } wayT = 0;
+}
+function trainTick() {
+  const y = me().yaw; train.turned += Math.abs(G.wrap(y - train.yaw)); train.yaw = y; if (m.phase === 'live') m.clock = 99; else m.clock = Math.max(m.clock, 9);
+  if (train.i === 3 && $('shop').hidden) openShop();
+  if (!Guide.lessonDone(m, train)) return;
+  tone(null, .35, 660, 990, .2, 'triangle'); if (train.i === 3) show(null); Guide.nextLesson(m, train);
+  if (train.over) { opt.trained = 1; save(); endTraining(); m = null; mode = 'menu'; document.exitPointerLock?.(); return show('done'); }
+  lesson();
+}
+const talk = (name, text) => { const d = document.createElement('div'), n = document.createElement('span'); n.textContent = name + ': '; d.append(n, text); $('talk').append(d); while ($('talk').children.length > 3) $('talk').firstChild.remove(); setTimeout(() => d.remove(), 4500); };
+const tellTeam = v => { $('says').hidden = true; if (!m || train || me().hp <= 0) return; if (net?.role === 'friend') net.link.send({ t: 'do', k: 'say', v }); else Guide.speak(m, my, v); };
+const chev = new THREE.InstancedMesh(new THREE.ShapeGeometry(new THREE.Shape([[0, .34], [.3, -.06], [.3, -.26], [0, .14], [-.3, -.26], [-.3, -.06]].map(p => new THREE.Vector2(...p)))), new THREE.MeshBasicMaterial({ color: '#ff6a00', transparent: true, opacity: .92, fog: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, depthWrite: false }), 9);
+chev.frustumCulled = false; chev.count = 0; scene.add(chev);
+const flatM = new THREE.Matrix4().makeRotationX(-Math.PI / 2), project = new THREE.Vector3(), tags = {};
+function drawWay(dt, now) {
+  const p = me(), live = p.hp > 0 && viewId === my && m.phase !== 'matchEnd' && m.phase !== 'roundEnd';
+  if ((wayT -= dt) <= 0) { wayT = .35; goal = !live ? null : train ? train.goal && { key: train.i === 4 ? 'A' : '', ...train.goal } : Guide.goalFor(m, my); way = goal ? Guide.trail(p, goal) : { points: [], dist: 0 }; }
+  chev.count = opt.way || train ? way.points.length : 0;
+  for (let i = 0; i < chev.count; i++) { const q = way.points[i], k = calm ? 1 : 1 + .18 * Math.sin(now * 5 - i * .9); chev.setMatrixAt(i, new THREE.Matrix4().makeRotationY(q.a).multiply(flatM).scale(S.set(k, k, k)).setPosition(q.x, floorY(q.x, q.z) + .04, q.z)); }
+  chev.instanceMatrix.needsUpdate = true;
+  const list = !live ? [] : train ? (goal ? [{ ...goal, main: 1 }] : []) : [...MAP.sites.map(s => ({ key: s.letter, ...s.center, main: goal?.key === s.letter })), ...(goal?.key === 'bomb' ? [{ ...goal, main: 1 }] : [])].filter(g => !(goal?.key === 'bomb' && g.key !== 'bomb'));
+  calls = calls.filter(c => c.until > now); for (const c of calls) list.push({ key: '!', x: c.x, z: c.z, call: 1, id: c.id });
+  const seen = new Set();
+  for (const g of list) {
+    const d = Math.hypot(g.x - p.x, g.z - p.z); if (d < 3) continue;
+    project.set(g.x, floorY(g.x, g.z) + 2.4, g.z).project(cam); const at = Guide.onScreen(project, W, H); if (at.edge && !g.main && !g.call) continue;
+    const k = g.key + (g.id ?? ''), el = tags[k] ??= $('goals').appendChild(document.createElement('b')); seen.add(k);
+    if (!el.firstChild) el.append(document.createElement('i'), document.createElement('span')); put(el.firstChild, g.key === 'bomb' ? 'قنبلة' : g.key || '•'); put(el.lastChild, Math.round(g.main ? Math.max(d, way.dist) : d) + ' m');
+    el.className = g.call ? 'call' : g.main ? 'go1' : ''; el.style.left = at.x + 'px'; el.style.top = at.y + 'px';
+  }
+  for (const k in tags) if (!seen.has(k)) { tags[k].remove(); delete tags[k]; }
 }
 function resetPeople() { people.forEach((b, i) => { const p = m.players[i]; b.fall = p.hp > 0 ? 0 : 1; b.x = p.x; b.z = p.z; b.y = floorY(p.x, p.z); b.body.geometry = bodyGeo[p.team]; b.l.geometry = b.r.geometry = legGeo[p.team]; }); for (let i = 0; i < HO; i++) holeM.setMatrixAt(i, none); holeM.instanceMatrix.needsUpdate = true; }
 function pause() { if (mode !== 'play' && mode !== 'end') return; if (mode === 'play') mode = 'pause'; document.exitPointerLock?.(); clearInput(); $('pT1').textContent = mode === 'end' ? (m.lastRound.winner === me().team ? 'ربحتو المباراة!' : 'خسرتو المباراة') : 'توقيف'; $('resume').textContent = mode === 'end' ? (net ? 'ارجع للروم' : 'عاود') : 'كمّل'; $('quit').textContent = net ? 'اخرج' : 'القائمة'; board(); show('pause'); }
@@ -466,6 +531,7 @@ function handle() {
     else if (e.type === 'swap') say('تبديل الفرق');
     else if (e.type === 'dropped') say('القنبلة طاحت', '', 1.6);
     else if (e.type === 'pickup' && e.id === my) say('القنبلة عندك', 'أدّيها لـ A ولا B', 1.8);
+    else if (e.type === 'say') { if (Guide.SAY[e.v] && p && mine(p)) { talk(p.name, Guide.SAY[e.v]); tone(null, .25, 740, 880, .09, 'triangle'); if ((e.v === 2 || e.v === 3) && e.id !== my && Number.isFinite(e.x) && Number.isFinite(e.z)) calls.push({ x: e.x, z: e.z, id: e.id, until: performance.now() / 1000 + 5 }); } }
     else if (e.type === 'act') tone(p, .35, 700, 1200, .1, 'square');
     else if (e.type === 'planted') { beep = 0; say('القنبلة مزروعة في ' + MAP.sites[e.site].letter, me().team === 'A' ? 'احموها حتى تتفرقع' : 'فككوها قبل 35 ثانية'); tone(null, .4, 440, 880, .35, 'square'); }
     else if (e.type === 'explode') { blastT = 0; blast.position.set(e.x, floorY(e.x, e.z) + 1, e.z); shake = calm ? 0 : 1.6; hiss(e, 5, 1400, 1.6); tone(e, 5, 120, 28, 1.3); burst(e.x, 2, e.z, 60, '#5a4a3a', 9, .2); }
@@ -519,19 +585,21 @@ for (const id of ['bFire', 'bFire2']) press(id, e => { if (!playing()) return; $
 const aimDown = () => { if (me().hp > 0 && !me().reload) scoped = !scoped; };
 press('bReload', () => { scoped = false; G.reload(m, my); }); press('bGun', () => { scoped = false; G.switchGun(m, my); }); press('bScope', aimDown);
 press('bAct', () => { actHeld = true; }); for (const t of ['pointerup', 'pointercancel', 'pointerleave']) $('bAct').addEventListener(t, () => { actHeld = false; });
+press('bSay', () => { $('says').hidden = !$('says').hidden; });
+Guide.SAY.forEach((t, v) => { const b = document.createElement('button'); b.textContent = t; b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); tellTeam(v); }); $('says').append(b); });
 press('bPause', pause); press('bBuy', openShop); press('bFast', () => { speed = speed === 1 ? 3 : 1; });
-addEventListener('keydown', e => { if (e.repeat || !m || mode === 'menu' || mode === 'room') return; keys[e.code] = 1; if (e.code === 'Escape' || e.code === 'KeyP') mode === 'pause' ? resume() : pause(); if (!playing()) return; if (e.code === 'KeyR') G.reload(m, my); if (e.code === 'KeyQ') { scoped = false; G.switchGun(m, my); } if (e.code === 'KeyB') openShop(); });
+addEventListener('keydown', e => { if (e.repeat || !m || mode === 'menu' || mode === 'room') return; keys[e.code] = 1; if (e.code === 'Escape' || e.code === 'KeyP') mode === 'pause' ? resume() : pause(); if (!playing()) return; if (e.code === 'KeyR') G.reload(m, my); if (e.code === 'KeyQ') { scoped = false; G.switchGun(m, my); } if (e.code === 'KeyB') openShop(); if (/^Digit[1-6]$/.test(e.code)) tellTeam(e.code[5] - 1); });
 addEventListener('keyup', e => { keys[e.code] = 0; }); addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play' && !net) pause(); });
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) firing = false; });
 
 /* ---------- Menus ---------- */
 const group = (id, key, fn) => { const bs = [...$(id).querySelectorAll('button')], draw = () => bs.forEach(b => b.setAttribute('aria-pressed', b.dataset.v == opt[key])); bs.forEach(b => b.onclick = () => { opt[key] = typeof opt[key] === 'number' ? +b.dataset.v : b.dataset.v; save(); draw(); fn?.(); }); draw(); };
-group('oSide', 'side'); group('oLevel', 'level'); group('oAuto', 'auto'); group('oSound', 'sound', () => { if (ac) master.gain.value = opt.sound ? .5 : 0; });
+group('oSide', 'side'); group('oLevel', 'level'); group('oAuto', 'auto'); group('oWay', 'way'); group('oSound', 'sound', () => { if (ac) master.gain.value = opt.sound ? .5 : 0; });
 $('sens').value = opt.sens; $('sens').oninput = e => { opt.sens = +e.target.value; save(); };
 $('play').onclick = () => { audio(); if (matchMedia('(pointer:coarse)').matches) document.documentElement.requestFullscreen?.()?.then?.(() => screen.orientation?.lock?.('landscape'))?.catch?.(() => {}); start(); };
 const resume = () => { audio(); if (mode === 'end') { if (!net) return start(); mode = 'room'; m = null; my = viewId = 0; show('room'); return hall(); } mode = 'play'; show(null); };
-$('resume').onclick = resume; $('quit').onclick = () => { if (net) return quitRoom(); mode = 'menu'; m = null; show('menu'); };
+$('resume').onclick = resume; $('quit').onclick = () => { if (net) return quitRoom(); endTraining(); mode = 'menu'; m = null; show('menu'); };
 
 /* ---------- Playing with friends. The host's phone runs the match, see net.js and link.js ---------- */
 const NET = { url: 'https://ztsltxzijczlghxbymcy.supabase.co', key: 'sb_publishable_FNW994Dj2ibLvR5TG1Yjvw_6QRilukU' }; // public key, made to be seen
@@ -539,7 +607,7 @@ let net = null;
 const clock = () => performance.now() / 1000;
 const myId = (() => { let v; try { v = sessionStorage.getItem('zenqa-id'); } catch {} v ||= Array.from(crypto.getRandomValues(new Uint32Array(3)), x => x.toString(36)).join('').slice(0, 16); try { sessionStorage.setItem('zenqa-id', v); } catch {} return v; })();
 const note = t => put($('rNote'), t), wide = () => { audio(); if (matchMedia('(pointer:coarse)').matches) document.documentElement.requestFullscreen?.()?.then?.(() => screen.orientation?.lock?.('landscape'))?.catch?.(() => {}); };
-function openRoom(code = '') { mode = 'room'; m = null; $('rName').value = opt.name || ''; if (code) $('rCode').value = code; $('rIn').hidden = false; $('rHall').hidden = true; note(code ? 'صاحبك يستنى فيك: اكتب اسمك وادخل' : ''); show('room'); }
+function openRoom(code = '') { endTraining(); mode = 'room'; m = null; $('rName').value = opt.name || ''; if (code) $('rCode').value = code; $('rIn').hidden = false; $('rHall').hidden = true; note(code ? 'صاحبك يستنى فيك: اكتب اسمك وادخل' : ''); show('room'); }
 function quitRoom(text = '') { if (net) { net.link?.say({ t: 'bye' }); const l = net.link; setTimeout(() => l?.close(), 400); clearInterval(net.timer); net = null; } my = viewId = 0; try { history.replaceState(null, '', location.pathname); } catch {} openRoom(); $('rCode').value = ''; note(text); }
 
 async function enter(code, create) {
@@ -601,7 +669,7 @@ function lobby(d) {
   }
 }
 function begin() { if (net.role !== 'host' || net.room.started || !Room.canStart(net.room)) return; const mm = Room.startMatch(net.room, { seed: (Math.random() * 1e9) | 0, difficulty: opt.level }); my = net.room.people[0].id === myId ? net.room.people[0].slot : net.room.people.find(p => p.id === myId).slot; play(mm); net.link.say(startMsg()); }
-function play(mm) { m = mm; mode = 'play'; viewId = my; speed = 1; scoped = false; lastGun = ''; $('feed').replaceChildren(); clearInput(); resetPeople(); handle(); eyeY = floorY(me().x, me().z) + EYE; if (m.phase === 'buy') { say(...SIDE[me().team], 4); openShop(); } else show(null); }
+function play(mm) { endTraining(); m = mm; mode = 'play'; viewId = my; speed = 1; scoped = false; lastGun = ''; $('feed').replaceChildren(); clearInput(); resetPeople(); handle(); eyeY = floorY(me().x, me().z) + EYE; if (m.phase === 'buy') { say(...SIDE[me().team], 4); openShop(); } else show(null); }
 
 function data(from, d) {
   if (net.role === 'host') {
@@ -652,6 +720,13 @@ function hall() { // the room screen
   note(r.started ? 'راهم يلعبو، استنى شوية…' : r.people.length < 2 ? 'ابعث الرابط ولا الـ code لأصحابك' : r.people.every(p => p.ready) ? 'هيا!' : `${r.people.length} في الروم، المباراة تبدا كي الكل يضغط "واجد"` + (net.way === 'relay' ? ' (اتصال غير مباشر: أبطأ شوية)' : ''));
 }
 const tell = (t, v) => { const r = net.room; if (net.role === 'host') { t === 'ready' ? Room.setReady(r, myId, v) : Room.setTeam(r, myId, v); castRoom(); begin(); } else { t === 'ready' ? Room.setReady(r, myId, v) : Room.setTeam(r, myId, v); hall(); net.link.say({ t, v }, r.host); } };
+// A finger that was already down when a screen opened must not press what appears under it.
+let pressed = false;
+addEventListener('pointerdown', () => { pressed = true; }, true);
+for (const k of ['done', 'pause', 'shop']) { new MutationObserver(() => { if (!$(k).hidden) pressed = false; }).observe($(k), { attributes: true, attributeFilter: ['hidden'] }); $(k).addEventListener('click', e => { if (e.detail && !pressed) { e.stopPropagation(); e.preventDefault(); } }, true); }
+const go = fn => () => { wide(); fn(); };
+$('learn').onclick = go(startLessons); $('dPlay').onclick = go(() => start()); $('dFriends').onclick = () => openRoom(); $('dMenu').onclick = () => { mode = 'menu'; show('menu'); };
+$('skip').onclick = () => { endTraining(); m = null; mode = 'menu'; document.exitPointerLock?.(); show('menu'); };
 $('friends').onclick = () => openRoom(); $('rBack').onclick = () => { mode = 'menu'; show('menu'); };
 $('rMake').onclick = () => enter(Room.makeCode(), true);
 $('rJoin').onclick = () => { const c = Room.cleanCode($('rCode').value); $('rCode').value = c; Room.isCode(c) ? enter(c, false) : note('الـ code فيه 5 حروف وأرقام'); };
@@ -659,7 +734,7 @@ $('rReady').onclick = () => { wide(); tell('ready', !net.room.people.find(p => p
 $('rSwap').onclick = () => tell('team', net.room.people.find(p => p.id === myId)?.team === 'A' ? 'D' : 'A');
 $('rQuit').onclick = () => quitRoom();
 $('rShare').onclick = async () => { const url = Room.inviteLink(location.href, net.code); try { if (navigator.share) return await navigator.share({ title: 'زنقة', text: 'أرواح نلعبو زنقة! الـ code: ' + net.code, url }); await navigator.clipboard.writeText(url); note('الرابط تنسخ، ابعثو لأصحابك'); } catch (e) { if (e.name !== 'AbortError') note(url); } };
-$('friends').hidden = !!self.claude; // the Claude preview blocks outside connections
+$('friends').hidden = $('dFriends').hidden = !!self.claude; // the Claude preview blocks outside connections
 document.addEventListener('visibilitychange', () => {
   if (!net?.room) return;
   if (document.hidden) { if (net.role === 'host' && net.room.people.length > 1) { net.link.say({ t: 'bye' }); net.gone = true; } }
@@ -732,7 +807,7 @@ function drawHud(dt) {
   const g = v.guns[v.gun], key = [viewId, Math.ceil(v.hp), Math.ceil(v.armor), v.gun, g?.mag, g?.reserve, v.reload > 0, p.money, p.hp > 0].join();
   if (key !== vitKey) { vitKey = key; const el = $('vit'); el.replaceChildren(); const add = (label, val, cls) => { const s = document.createElement('span'), b = document.createElement('b'); b.textContent = val; if (cls) s.className = cls; s.append(label + ' ', b); el.append(s); }; if (p.hp <= 0) add('تتفرج على', v.name); add('الصحة', Math.ceil(v.hp), v.hp < 30 ? 'low' : ''); if (v.armor > 0) add('جيلي', Math.ceil(v.armor)); add(w.name, v.reload > 0 ? '…' : `${g.reserve} / ${g.mag}`, g.mag <= w.mag * .2 ? 'low' : ''); add('دج', p.money); }
   const kind = u === 'A' ? 'plant' : 'defuse', can = G.canAct(m, p, kind); $('bAct').hidden = !can; if (!can) actHeld = false; put($('bAct'), kind === 'plant' ? 'ازرع' : 'فكك');
-  $('bScope').hidden = p.hp <= 0; put($('bScope'), WEAPONS[p.gun].scope ? 'منظار' : 'قرّب'); for (const k of ['bFire', 'bFire2', 'bReload', 'bGun']) $(k).hidden = p.hp <= 0; $('bBuy').hidden = m.phase !== 'buy';
+  $('bScope').hidden = p.hp <= 0; put($('bScope'), WEAPONS[p.gun].scope ? 'منظار' : 'قرّب'); for (const k of ['bFire', 'bFire2', 'bReload', 'bGun']) $(k).hidden = p.hp <= 0; $('bBuy').hidden = m.phase !== 'buy'; $('bSay').hidden = p.hp <= 0; if (p.hp <= 0) $('says').hidden = true;
   $('bFast').hidden = p.hp > 0 || m.phase !== 'live' || !!net; $('bFast').classList.toggle('on', speed > 1);
   drawMap();
 }
@@ -761,19 +836,19 @@ function frame(t) {
   if (m && (mode === 'play' || net)) {
     if (net?.role === 'friend') { friendTick(dt, raw); control(dt); handle(); if (m) friendSend(dt); }
     else if (net) { control(dt); for (let left = Math.min(.25, raw); left > .0005; left -= .05) { const d = Math.min(.05, left); G.tick(m, d); G.botsThink(m, d); } const ev = m.events.slice(); handle(); hostSend(raw, ev); }
-    else for (let k = 0; k < speed; k++) { control(k ? 0 : dt); G.tick(m, dt); G.botsThink(m, dt); handle(); }
-    drawPeople(dt, now); drawView(dt, now); drawHud(dt); effects(dt);
+    else for (let k = 0; k < speed; k++) { control(k ? 0 : dt); G.tick(m, dt); G.botsThink(m, dt); handle(); if (train) { trainTick(); break; } }
+    if (m) { drawPeople(dt, now); drawView(dt, now); drawHud(dt); drawWay(dt, now); effects(dt); }
     slow += raw; if (++count === 40) { const a = slow / 40; if (a > .02 && ratio > .8) { ratio = Math.max(.8, ratio * .85); resize(); } slow = count = 0; }
   } else if (mode === 'menu' || mode === 'room') {
-    const a = calm ? 2.5 : 2.5 + Math.sin(now * .07) * .35; people.forEach(b => b.g.visible = false); bombMesh.visible = hand.visible = false;
+    const a = calm ? 2.5 : 2.5 + Math.sin(now * .07) * .35; people.forEach(b => b.g.visible = false); chev.count = 0; bombMesh.visible = hand.visible = false;
     cam.position.set(33 + Math.sin(a) * 38, 23, 32 - Math.cos(a) * 40); cam.lookAt(24, 2, 24); if (cam.fov !== 50) { cam.fov = 50; cam.updateProjectionMatrix(); }
   }
   renderer.clear(); renderer.render(scene, cam);
   if (hand.visible && m) { renderer.clearDepth(); renderer.render(gunScene, gunCam); }
 }
-self.zenqa = { G, get m() { return m; }, get net() { return net; }, get my() { return my; }, start, look: (y, p = 0) => { me().yaw = y; me().pitch = p; }, pause };
+self.zenqa = { G, get m() { return m; }, get net() { return net; }, get my() { return my; }, get train() { return train; }, learn: startLessons, start, look: (y, p = 0) => { me().yaw = y; me().pitch = p; }, pause };
 const boot = d => { const code = Room.codeFromUrl(location.href); code && !self.claude ? openRoom(code) : show('menu'); if (d?.m) { try { start(d.m); } catch { mode = 'menu'; m = null; show('menu'); } } requestAnimationFrame(frame); };
-self.claude?.hot?.snapshot?.(() => (m && !net && m.phase !== 'matchEnd' ? { m } : {}));
+self.claude?.hot?.snapshot?.(() => (m && !net && !train && m.phase !== 'matchEnd' ? { m } : {}));
 document.fonts?.load?.('40px Lalezar').catch(() => {});
 self.claude?.hot?.ready ? self.claude.hot.ready(boot) : boot(self.claude?.hot?.data ?? {});
 </script>

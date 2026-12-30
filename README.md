@@ -6,8 +6,9 @@ Its name, map, weapons and characters are its own.
 
 - `index.html`: Three.js picture, touch controls, screens, sound
 - `core.js`: rules, map and bots (no dependencies)
+- `guide.js`: training, the arrows to the goal, quick team messages
 - `net.js`: room rules (code, teams, what the host accepts, snapshots)
 - `link.js`: connects the phones, directly (WebRTC) or through Supabase Realtime. Nothing is stored
-- Tests: `node --test tests/core.test.mjs tests/net.test.mjs`, bot matches: `node tests/sim.mjs`
+- Tests: `node --test tests/core.test.mjs tests/net.test.mjs tests/guide.test.mjs`, bot matches: `node tests/sim.mjs`
 
 Play: https://abdelbasset-blip.github.io/zenqa/
