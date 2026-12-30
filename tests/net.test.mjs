@@ -3,8 +3,8 @@
 // the others send their input and draw the snapshots they receive.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createMatch, tick, RULES } from '../core.js';
-import { makeCode, cleanCode, inviteLink, codeFromUrl, createRoom, join, leave, setReady, canStart, startMatch,
+import { createMatch, tick, RULES, nameOf } from '../core.js';
+import { makeCode, cleanCode, inviteLink, codeFromUrl, createRoom, join, leave, setReady, setFace, cleanRoom, canStart, startMatch,
   applyInput, applyShot, snapshot, applySnapshot, nextHost, blend, relayRate } from '../net.js';
 
 const roomOf = n => { const r = createRoom('p0', 'Host'); for (let i = 1; i < n; i++) join(r, 'p' + i, 'P' + i); return r; };
@@ -97,4 +97,27 @@ test('when the host leaves, the earliest friend takes over, the same one for eve
 });
 test('the relay stays under 80 messages per second for any room size', () => {
   for (let n = 2; n <= 8; n++) { const hz = relayRate(n); assert.ok(hz * n + 2 * hz * (n - 1) <= 80 && hz >= 3, n + ' players'); }
+});
+
+// --- Characters
+test('a player gets the character he chose, bots share the ones that are left', () => {
+  const m = createMatch({ seed: 1, faces: { 0: 5 } });
+  assert.equal(m.players[0].face, 5);
+  assert.deepEqual(m.players.map(p => p.face).sort(), [0, 1, 2, 3, 4, 5, 6, 7]);
+  for (const p of m.players) if (p.bot) assert.equal(p.name, nameOf(p.face));
+});
+test('two friends may choose the same character, no bot has it', () => {
+  const m = createMatch({ seed: 1, humans: { 0: 'a', 4: 'b' }, faces: { 0: 3, 4: 3 } });
+  assert.deepEqual([m.players[0].face, m.players[4].face], [3, 3]); assert.ok(m.players.every(p => !p.bot || p.face !== 3));
+});
+test('a wrong character number is ignored', () => {
+  for (const f of [99, -1, 1.5, 'x', '__proto__', null]) { const r = createRoom('p0', 'H', f); assert.ok(r.people[0].face >= 0 && r.people[0].face < 8); setFace(r, 'p0', 4); setFace(r, 'p0', f); assert.equal(r.people[0].face, 4); }
+  assert.equal(cleanRoom({ host: 'a', people: [{ id: 'a', name: 'x', face: 42 }] }).people[0].face, 0);
+});
+test('the choice follows the friend into the match, also when he arrives late, and into snapshots', () => {
+  const r = createRoom('p0', 'H', 2); join(r, 'p1', 'F', null, 6); for (const p of r.people) setReady(r, p.id, true);
+  const m = startMatch(r, { seed: 1, difficulty: 'easy' }); assert.equal(m.players[slot(r, 'p1')].face, 6);
+  setFace(r, 'p1', 1); assert.equal(r.people[1].face, 6);
+  join(r, 'p2', 'L', m, 7); assert.equal(m.players[slot(r, 'p2')].face, 7);
+  const c = createMatch({ seed: 9 }); applySnapshot(c, JSON.parse(JSON.stringify(snapshot(m)))); assert.deepEqual(c.players.map(p => p.face), m.players.map(p => p.face));
 });

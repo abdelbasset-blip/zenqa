@@ -1,6 +1,6 @@
 // Zenqa — room rules for playing with friends. No network and no DOM here, so it runs in Node.
 // One phone (the host) runs the match. The others send input and draw the snapshots they get back.
-import { RULES, WEAPONS, createMatch, applyHit, damageFor, hasLineOfSight, isWalkable, startAction, stopAction, switchGun, reload, buy, wrap } from './core.js';
+import { RULES, WEAPONS, createMatch, applyHit, damageFor, hasLineOfSight, isWalkable, startAction, stopAction, switchGun, reload, buy, wrap, isFace } from './core.js';
 import { speak } from './guide.js';
 
 /* ---------- Code and link ---------- */
@@ -15,16 +15,17 @@ const cleanName = n => String(n ?? '').replace(/[\u0000-\u001f\u200e\u200f\u202a
 
 /* ---------- Room ---------- */
 const count = (r, t) => r.people.filter(p => p.team === t).length;
-export const createRoom = (id, name) => ({ host: id, started: false, toWin: 5, people: [{ id, name: cleanName(name), team: 'A', ready: false, slot: -1 }] });
-export function join(r, id, name, m = null) {
+const faceOr = (f, d = 0) => (isFace(f) ? f : d);
+export const createRoom = (id, name, face) => ({ host: id, started: false, toWin: 5, people: [{ id, face: faceOr(face), name: cleanName(name), team: 'A', ready: false, slot: -1 }] });
+export function join(r, id, name, m = null, face = 0) {
   if (r.people.some(p => p.id === id)) return true;
   if (r.people.length >= 8) return false;
-  const p = { id: String(id).slice(0, 24), name: cleanName(name), team: count(r, 'A') <= count(r, 'D') ? 'A' : 'D', ready: false, slot: -1 };
+  const p = { id: String(id).slice(0, 24), face: faceOr(face), name: cleanName(name), team: count(r, 'A') <= count(r, 'D') ? 'A' : 'D', ready: false, slot: -1 };
   if (m) { // a match is running: take the place of a bot, in the side that has fewer friends
     const people = t => m.players.filter(q => q.team === t && !q.bot).length, side = people('A') <= people('D') ? 'A' : 'D';
     const q = m.players.find(b => b.bot && b.team === side) || m.players.find(b => b.bot);
     if (!q) return false;
-    p.slot = q.id; p.team = q.team; Object.assign(q, { bot: false, name: p.name, act: null, moving: 0, ai: {}, seq: 0 });
+    p.slot = q.id; p.team = q.team; Object.assign(q, { bot: false, name: p.name, face: p.face, act: null, moving: 0, ai: {}, seq: 0 });
   }
   r.people.push(p);
   return true;
@@ -43,17 +44,18 @@ export function setTeam(r, id, t) {
   p.team = t; p.ready = false;
   return true;
 }
+export const setFace = (r, id, f) => { const p = r.people.find(q => q.id === id); if (p && !r.started && isFace(f)) p.face = f; };
 export const canStart = r => r.people.length >= 2 && r.people.every(p => p.ready);
 export const nextHost = r => r.people[0]?.id ?? null; // people are kept in order of arrival
 export function startMatch(r, { seed, difficulty, toWin }) {
-  const free = { A: 0, D: 4 }, humans = {};
-  for (const p of r.people) { p.slot = free[p.team]++; humans[p.slot] = p.name; }
+  const free = { A: 0, D: 4 }, humans = {}, faces = {};
+  for (const p of r.people) { p.slot = free[p.team]++; humans[p.slot] = p.name; faces[p.slot] = p.face; }
   r.started = true;
-  return createMatch({ seed, difficulty, side: 'A', humans, toWin });
+  return createMatch({ seed, difficulty, side: 'A', humans, faces, toWin });
 }
 export function cleanRoom(r) { // a room that came over the network
   if (!r || !Array.isArray(r.people)) return null;
-  return { host: String(r.host), started: !!r.started, toWin: r.toWin === 3 ? 3 : 5, people: r.people.slice(0, 8).map(p => ({ id: String(p.id).slice(0, 24), name: cleanName(p.name), team: p.team === 'D' ? 'D' : 'A', ready: !!p.ready, slot: Number.isInteger(p.slot) && p.slot >= 0 && p.slot < 8 ? p.slot : -1 })) };
+  return { host: String(r.host), started: !!r.started, toWin: r.toWin === 3 ? 3 : 5, people: r.people.slice(0, 8).map(p => ({ id: String(p.id).slice(0, 24), face: faceOr(p.face), name: cleanName(p.name), team: p.team === 'D' ? 'D' : 'A', ready: !!p.ready, slot: Number.isInteger(p.slot) && p.slot >= 0 && p.slot < 8 ? p.slot : -1 })) };
 }
 
 /* ---------- What the host accepts from a friend ---------- */
@@ -111,7 +113,7 @@ export function snapshot(m) {
     p: m.players.map(p => {
       const g = p.guns[p.gun], extra = GU.findIndex(k => k !== 'pistol' && p.guns[k]);
       return [r2(p.x), r2(p.z), r3(p.yaw), r2(p.pitch), Math.ceil(p.hp), Math.ceil(p.armor), GU.indexOf(p.gun), extra, g?.mag ?? 0, g?.reserve ?? 0, p.money, p.kills, p.deaths,
-        (p.team === 'D' ? 1 : 0) | (p.bot ? 2 : 0) | (p.hasBomb ? 4 : 0) | (p.act ? 8 : 0), r2(p.moving), r2(p.reload), p.seq || 0];
+        (p.team === 'D' ? 1 : 0) | (p.bot ? 2 : 0) | (p.hasBomb ? 4 : 0) | (p.act ? 8 : 0), r2(p.moving), r2(p.reload), p.seq || 0, p.face];
     }),
   };
 }
@@ -122,12 +124,12 @@ export function applySnapshot(m, s) {
   Object.assign(m.bomb, { state: BO[bs], x: bx, z: bz, timer, site: bsite === 1 ? 1 : bsite === 0 ? 0 : -1 });
   s.p.forEach((v, i) => {
     if (!v.every(num) || !GU[v[6]]) return;
-    const p = m.players[i], [x, z, yaw, pitch, hp, armor, gun, extra, mag, reserve, money, kills, deaths, f, moving, rl, seq] = v, had = p.guns;
+    const p = m.players[i], [x, z, yaw, pitch, hp, armor, gun, extra, mag, reserve, money, kills, deaths, f, moving, rl, seq, face] = v, had = p.guns;
     p.guns = { pistol: had.pistol || { mag: WEAPONS.pistol.mag, reserve: WEAPONS.pistol.reserve } };
     if (GU[extra]) p.guns[GU[extra]] = had[GU[extra]] || { mag: WEAPONS[GU[extra]].mag, reserve: WEAPONS[GU[extra]].reserve };
     p.guns[GU[gun]] = { mag, reserve };
     const team = f & 1 ? 'D' : 'A';
-    Object.assign(p, { x, z, yaw, pitch, hp, armor, gun: GU[gun], money, kills, deaths, team, bot: !!(f & 2), hasBomb: !!(f & 4), act: f & 8 ? p.act || { kind: team === 'A' ? 'plant' : 'defuse', t: 0 } : null, moving, reload: rl, seq });
+    Object.assign(p, { x, z, yaw, pitch, hp, armor, gun: GU[gun], money, kills, deaths, team, bot: !!(f & 2), hasBomb: !!(f & 4), act: f & 8 ? p.act || { kind: team === 'A' ? 'plant' : 'defuse', t: 0 } : null, moving, reload: rl, seq, face: faceOr(face, p.face) });
   });
   return true;
 }

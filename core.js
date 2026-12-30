@@ -148,14 +148,17 @@ const emit = (m, type, o) => m.events.push({ type, ...o });
 const NAMES = ['قرنفل', 'زيتون', 'تمرة', 'ياسمين', 'نعناع', 'رمانة', 'لوزة', 'فلفل'];
 
 const give = (p, id) => { const w = WEAPONS[id]; p.guns[id] = { mag: w.mag, reserve: w.reserve }; p.gun = id; p.reload = 0; };
-export function createMatch({ seed = 1, difficulty = 'normal', side = 'A', humans = { 0: 'أنت' }, toWin = RULES.roundsToWin } = {}) {
+export const nameOf = face => NAMES[(face + 7) % 8];
+export const isFace = f => Number.isInteger(f) && f >= 0 && f < 8;
+export function createMatch({ seed = 1, difficulty = 'normal', side = 'A', humans = { 0: 'أنت' }, faces = {}, toWin = RULES.roundsToWin } = {}) {
   const other = side === 'A' ? 'D' : 'A';
   const m = { seed, difficulty, toWin: toWin === 3 ? 3 : RULES.roundsToWin, phase: 'buy', clock: 0, round: 0, score: { A: 0, D: 0 }, lastRound: null, bomb: null, events: [], plan: null, alert: null, players: [] };
-  for (let i = 0; i < 8; i++) m.players.push({
-    id: i, name: humans[i] ?? NAMES[(i + 7) % 8], bot: !(i in humans), team: i < 4 ? side : other,
+  const face = i => (isFace(faces[i]) ? faces[i] : i), taken = Object.keys(humans).map(i => face(+i)), left = [0, 1, 2, 3, 4, 5, 6, 7].filter(f => !taken.includes(f));
+  for (let i = 0; i < 8; i++) { const human = i in humans, f = human ? face(i) : left.includes(i) ? left.splice(left.indexOf(i), 1)[0] : left.pop(); m.players.push({
+    id: i, face: f, name: human ? humans[i] : nameOf(f), bot: !human, team: i < 4 ? side : other,
     money: RULES.startMoney, hp: 0, armor: 0, guns: {}, gun: 'pistol', kills: 0, deaths: 0,
     x: 0, z: 0, yaw: 0, pitch: 0, cool: 0, bloom: 0, reload: 0, moving: 0, hasBomb: false, act: null, ai: {},
-  });
+  }); }
   newRound(m);
   return m;
 }

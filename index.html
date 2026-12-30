@@ -119,7 +119,7 @@ tr.me td:nth-child(-n+3){color:var(--sun);font-weight:800}
 #load{background:var(--sea);justify-content:center;text-align:center}
 </style>
 <div class="panel" id="menu" hidden><div class="in">
-  <h1>زنقة</h1>
+  <div class="hd"><h1>زنقة</h1><button class="me" data-me aria-label="اختار شخصيتك"></button></div>
   <p>أربعة ضد أربعة في حومة فوق المرسى. ازرع القنبلة ولا فكّكها.</p>
   <div class="row" id="oSide"><span>تبدا</span><button data-v="A">مهاجم</button><button data-v="D">مدافع</button><button id="mLen" class="len"></button></div>
   <div class="row" id="oLevel"><span>المستوى</span><button data-v="easy">ساهل</button><button data-v="normal">متوسط</button><button data-v="hard">صعيب</button></div>
@@ -129,7 +129,10 @@ tr.me td:nth-child(-n+3){color:var(--sun);font-weight:800}
 <style>
 .go.alt{background:var(--sun);color:#2b1a00}
 #menu .two{margin:8px 0 0}#menu .two .go{flex:1;width:auto;font:400 19px/1 Lalezar,Tajawal;min-height:48px;padding-top:5px}.go.calm{background:var(--sea)}.row button.go.alt{background:var(--sun)}.row button.go.calm{background:var(--sea)}
-#done .go{margin-top:8px}.row .len{flex:0 0 96px;background:var(--sea)}#room .hd .len{background:var(--sea);margin-inline-start:auto}.len:disabled{opacity:.75}
+#done .go{margin-top:8px}
+#menu .hd{margin-bottom:0}.hd .me{display:flex;align-items:center;gap:8px;background:#fff8e826;padding:4px 6px 4px 12px;min-height:52px;font-size:15px}.me canvas{width:46px;height:46px;border-radius:8px;background:#fff8e8}#room .hd .me{margin-inline-start:auto}#room .hd .me+.len{margin-inline-start:0}
+#faces{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}#faces button{background:#fff8e81f;border-radius:11px;padding:6px 6px 7px;font:400 19px/1.1 Lalezar,Tajawal}#faces canvas{width:100%;max-width:104px;aspect-ratio:1;margin:0 auto 5px;border-radius:8px;background:#cfe3e0}#faces [aria-pressed=true]{background:var(--sun);color:#2b1a00}
+.teams canvas{display:inline-block;width:26px;height:26px;vertical-align:middle;margin-inline-end:7px;border-radius:5px;background:#fff8e8}.row .len{flex:0 0 96px;background:var(--sea)}#room .hd .len{background:var(--sea);margin-inline-start:auto}.len:disabled{opacity:.75}
 #goals b{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:5px;font:700 13px/1 Tajawal,system-ui;direction:ltr;white-space:nowrap;opacity:.8}
 #goals i{font:400 18px/1 Lalezar,Tajawal;font-style:normal;min-width:26px;height:26px;padding:5px 4px 0;text-align:center;border-radius:7px;background:#07323ccc;border:2px solid var(--lime)}
 #goals .go1{opacity:1}#goals .go1 i{background:var(--sun);color:#2b1a00;border-color:#2b1a00;text-shadow:none}#goals .call i{background:var(--red)}
@@ -163,7 +166,7 @@ input[type=text]{flex:1;min-height:48px;border-radius:9px;border:2px solid #fff8
     <button class="go alt" id="rMake">اصنع روم جديدة</button>
   </div>
   <div id="rHall" hidden>
-    <div class="hd"><span id="rShow"></span><button id="rLen" class="len"></button><button class="go" id="rShare">ابعث الرابط</button></div>
+    <div class="hd"><span id="rShow"></span><button class="me" data-me aria-label="اختار شخصيتك"></button><button id="rLen" class="len"></button><button class="go" id="rShare">ابعث الرابط</button></div>
     <div class="teams"><div><b>المهاجمين</b><div id="rA" style="padding:0;background:none"></div></div><div><b>المدافعين</b><div id="rD" style="padding:0;background:none"></div></div></div>
     <div class="row"><button class="go" id="rReady" style="flex:2">واجد</button><button id="rSwap">بدّل الفريق</button><button id="rQuit">اخرج</button></div>
   </div>
@@ -181,6 +184,7 @@ input[type=text]{flex:1;min-height:48px;border-radius:9px;border:2px solid #fff8
   <div class="row" id="oWay"><span>أسهم الطريق</span><button data-v="1">شاعلة</button><button data-v="0">طافية</button></div>
   <div class="row" id="oSound"><span>الصوت</span><button data-v="1">شاعل</button><button data-v="0">طافي</button></div>
 </div></div>
+<div class="panel box" id="cast" hidden><div class="in"><div class="hd"><h2>اختار شخصيتك</h2><button id="cX">رجوع</button></div><div id="faces"></div></div></div>
 <div class="panel box" id="done" hidden><div class="in"><h2>صايي، راك تعرف تلعب!</h2>
   <p>بقات حاجة وحدة: كي تكون مدافع، تمنعهم يزرعو القنبلة. وإذا زرعوها، روح ليها وخلّي صبعك على "فكك".</p>
   <button class="go" id="dPlay">العب ضد الـ bots</button><button class="go alt" id="dFriends">العب مع أصحابك</button><button class="go calm" id="dMenu">القائمة</button></div></div>
@@ -200,7 +204,7 @@ import { CAST, FACE, MURALS, drawFace, drawPortrait, paintMural } from './art.js
 const { RULES, WEAPONS, MAP, EYE, floorY } = G, { CELL, COLS, ROWS, STEP, level, boxH } = MAP;
 const $ = id => document.getElementById(id), stage = $('stage');
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const opt = { side: 'A', level: 'easy', sens: 1, auto: 0, sound: 1, way: 1, trained: 0, len: 5 };
+const opt = { side: 'A', level: 'easy', sens: 1, auto: 0, sound: 1, way: 1, trained: 0, len: 5, face: 0 };
 try { Object.assign(opt, JSON.parse(localStorage.getItem('zenqa') || '{}')); } catch {}
 const save = () => { try { localStorage.setItem('zenqa', JSON.stringify(opt)); } catch {} };
 const hash = (a, b, c = 0) => { let h = Math.imul(a + 71, 374761393) ^ Math.imul(b + 13, 668265263) ^ Math.imul(c + 7, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -420,7 +424,7 @@ const CUT = {
   asym: c => [cap(c), ...fringe(c, [[-.135, .3, .09], [-.09, .24, .1, .05], [-.045, .19, .1, .02], [.03, .08, .1, .5], [.09, .08, .08, .4], [.142, .26, .07]]), [box, [0, -.05, .12], N, [.27, .26, .09], c.hair]],
   wave: c => [cap(c), ...fringe(c, [[-.142, .24, .08], [-.06, .09, .12, -.6], [.05, .09, .12, .6], [.142, .24, .08]]), ...[-1, 1].flatMap(s => [0, 1, 2].map(i => [ball, [s * (.13 + (i % 2) * .02), -.06 - i * .075, .05], N, [.09, .12, .15], i % 2 ? c.hi : c.hair])), [box, [0, -.09, .13], N, [.25, .3, .07], c.hair]],
 };
-const headGeo = CAST.map(c => { const g = merged([[skull, N, N, [1, 1, 1], c.skin], [ball, [-.142, -.01, .01], N, [.03, .075, .05], c.skin], [ball, [.142, -.01, .01], N, [.03, .075, .05], c.skin], ...CUT[c.cut](c)]); return { A: g, D: g }; });
+const headGeo = CAST.map(c => { return merged([[skull, N, N, [1, 1, 1], c.skin], [ball, [-.142, -.01, .01], N, [.03, .075, .05], c.skin], [ball, [.142, -.01, .01], N, [.03, .075, .05], c.skin], ...CUT[c.cut](c)]); });
 const headRim = CAST.map(c => merged([cap(c, 1.08), [skull, N, N, [1, 1, 1], c.skin], ...(/long|asym|wave/.test(c.cut) ? [[box, [0, c.cut === 'asym' ? -.04 : -.1, .1], N, [.29, c.cut === 'long' ? .42 : .3, .14], c.hair]] : [])])); // one clean outline, not one per lock
 const faceGeo = taper(new THREE.SphereGeometry(.5, 20, 14, Math.PI * 1.5 - 1.14, 2.28, .86, 1.5), .291, .376, .323);
 const faceMat = CAST.map(c => { const t = tex(FACE.w * 2, FACE.h * 2, g => { for (let i = 0; i < 4; i++) { g.save(); g.translate(i % 2 * FACE.w, (i >> 1) * FACE.h); g.beginPath(); g.rect(0, 0, FACE.w, FACE.h); g.clip(); drawFace(g, c, i); g.restore(); } }); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(.5, .5); return lam({ map: t, transparent: true, alphaTest: .35, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: .12 }); });
@@ -432,11 +436,11 @@ const markT = tex(64, 64, g => { g.fillStyle = '#8cc8ff'; g.strokeStyle = '#0732
 const people = [...Array(8)].map((_, id) => {
   const g = new THREE.Group(), tilt = new THREE.Group(), body = new THREE.Mesh(bodyGeo.A, vcol), l = new THREE.Mesh(legGeo.A, vcol), r = new THREE.Mesh(legGeo.A, vcol), gun = new THREE.Mesh(gunGeo.pistol, vcol);
   l.position.set(-.11, .84, 0); r.position.set(.11, .84, 0); gun.position.set(-.02, 1.22, -.42); tilt.add(body, l, r, gun);
-  const head = new THREE.Mesh(headGeo[id].A, vcol), face = new THREE.Mesh(faceGeo, faceMat[id]); head.position.set(0, 1.68, -.015); head.add(face); tilt.add(head);
-  const rims = [body, l, r, head].map(o => { const k = new THREE.Mesh(o.geometry, rim); if (o === head) k.userData.own = headRim[id]; o.add(k); return k; });
+  const head = new THREE.Mesh(headGeo[id], vcol), face = new THREE.Mesh(faceGeo, faceMat[id].clone()), rimOf = {}; face.material.map = face.material.emissiveMap = faceMat[id].map.clone(); head.position.set(0, 1.68, -.015); head.add(face); tilt.add(head);
+  const rims = [body, l, r, head].map(o => { const k = new THREE.Mesh(o.geometry, rim); if (o === head) { k.userData.own = headRim[id]; rimOf.head = k; } o.add(k); return k; });
   const sh = new THREE.Mesh(plane, shade); sh.rotation.x = -Math.PI / 2; sh.position.y = .03; sh.scale.setScalar(1);
   const mark = new THREE.Sprite(new THREE.SpriteMaterial({ map: markT, depthTest: false, sizeAttenuation: false })); mark.position.y = 2.2; mark.scale.setScalar(.028);
-  g.add(tilt, sh, mark); scene.add(g); return { g, rims, head, face, mood: 0, tilt, body, l, r, gun, sh, mark, walk: 0, fall: 0, y: 0, x: 0, z: 0 };
+  g.add(tilt, sh, mark); scene.add(g); return { g, rims, rimOf, who: id, head, face, mood: 0, tilt, body, l, r, gun, sh, mark, walk: 0, fall: 0, y: 0, x: 0, z: 0 };
 });
 const bombGeo = merged([[box, [0, .11, 0], N, [.42, .2, .28], '#3b4246'], [cyl, [-.1, .25, 0], [0, 0, 1.57], [.09, .2, .09], '#c2452a'], [cyl, [-.1, .25, .09], [0, 0, 1.57], [.09, .2, .09], '#c2452a'], [box, [.12, .23, 0], N, [.13, .05, .16], '#ffc145']]);
 const bombMesh = new THREE.Mesh(bombGeo, vcol), blink = new THREE.Mesh(ball, new THREE.MeshBasicMaterial({ color: '#ff2a10' })); blink.position.set(.12, .3, 0); blink.scale.setScalar(.09); bombMesh.add(blink); scene.add(bombMesh);
@@ -486,18 +490,18 @@ const shotSound = (gun, pos) => { const [v, f, l, b] = SHOT[gun]; hiss(pos, v, f
 /* ---------- Game state ---------- */
 let m = null, mode = 'menu', scoped = false, shake = 0, kick = 0, bob = 0, speed = 1, beep = 0, step = 0, hurtA = 0, hitA = 0, dirA = 0, dirFrom = null, my = 0, viewId = 0, eyeY = 2, lastGun = '', swapT = 0, msgT = 0, foeSeen = [], foeT = 0;
 const me = () => m.players[my], mine = p => p.team === me().team;
-const show = id => { for (const k of ['menu', 'room', 'shop', 'pause', 'load', 'done']) $(k).hidden = k !== id; $('hud').hidden = mode === 'menu' || mode === 'room' || id === 'pause' || id === 'done'; };
+const show = id => { for (const k of ['menu', 'room', 'shop', 'pause', 'load', 'done', 'cast']) $(k).hidden = k !== id; $('hud').hidden = mode === 'menu' || mode === 'room' || id === 'pause' || id === 'done'; };
 function say(big, small = '', t = 2.6) { $('msg').replaceChildren(); if (big) { const s = document.createElement('strong'); s.textContent = big; $('msg').append(s, small); } msgT = t; }
 function start(state) {
   endTraining();
-  my = 0; m = state || G.createMatch({ seed: (Math.random() * 1e9) | 0, difficulty: opt.level, side: opt.side, toWin: opt.len });
+  my = 0; m = state || G.createMatch({ seed: (Math.random() * 1e9) | 0, difficulty: opt.level, side: opt.side, toWin: opt.len, faces: { 0: opt.face } });
   mode = 'play'; viewId = 0; $('feed').replaceChildren(); clearInput(); resetPeople(); handle(); eyeY = floorY(me().x, me().z) + EYE;
   if (state) pause(); else if (m.phase === 'buy') openShop();
 }
 /* training, way to the goal, quick messages: rules in guide.js */
 let train = null, calls = [], wayT = 0, way = { points: [], dist: 0 }, goal = null;
 function endTraining() { train = null; stage.classList.remove('train'); for (const k of ['lesson', 'hintZone', 'skip']) $(k).hidden = true; document.querySelectorAll('.hint').forEach(e => e.classList.remove('hint')); calls = []; $('talk').replaceChildren(); $('says').hidden = true; }
-function startLessons() { start(); m = G.createMatch({ seed: 1, difficulty: 'easy', side: 'A' }); train = Guide.startTraining(m); show(null); say(''); resetPeople(); viewId = my; eyeY = floorY(me().x, me().z) + EYE; stage.classList.add('train'); $('skip').hidden = false; train.yaw = me().yaw; lesson(); }
+function startLessons() { start(); m = G.createMatch({ seed: 1, difficulty: 'easy', side: 'A', faces: { 0: opt.face } }); train = Guide.startTraining(m); show(null); say(''); resetPeople(); viewId = my; eyeY = floorY(me().x, me().z) + EYE; stage.classList.add('train'); $('skip').hidden = false; train.yaw = me().yaw; lesson(); }
 function lesson() {
   const l = Guide.LESSONS[train.i], mouse = !matchMedia('(pointer:coarse)').matches; if (!l) return;
   const n = document.createElement('small'); n.textContent = `${train.i + 1} من ${Guide.LESSONS.length}`; $('lesson').replaceChildren(n, mouse ? l.mouse : l.text); $('lesson').hidden = l.id === 'buy';
@@ -535,13 +539,17 @@ function drawWay(dt, now) {
   }
   for (const k in tags) if (!seen.has(k)) { tags[k].remove(); delete tags[k]; }
 }
-function resetPeople() { people.forEach((b, i) => { const p = m.players[i]; b.fall = p.hp > 0 ? 0 : 1; b.x = p.x; b.z = p.z; b.y = floorY(p.x, p.z); b.body.geometry = bodyGeo[p.team]; b.l.geometry = b.r.geometry = legGeo[p.team]; b.head.geometry = headGeo[i][p.team]; }); for (let i = 0; i < HO; i++) holeM.setMatrixAt(i, none); holeM.instanceMatrix.needsUpdate = true; }
+function wear(b, f) { // put on a character: hair, outline and face, the mood stays with the person
+  if (b.who === f || !headGeo[f]) return; b.who = f; b.head.geometry = headGeo[f]; b.rimOf.head.userData.own = headRim[f];
+  const o = b.face.material, t = faceMat[f].map.clone(); t.offset.copy(o.map.offset); t.needsUpdate = true; o.map.dispose(); o.map = o.emissiveMap = t;
+}
+function resetPeople() { people.forEach((b, i) => { const p = m.players[i]; b.fall = p.hp > 0 ? 0 : 1; b.x = p.x; b.z = p.z; b.y = floorY(p.x, p.z); b.body.geometry = bodyGeo[p.team]; b.l.geometry = b.r.geometry = legGeo[p.team]; wear(b, p.face); }); for (let i = 0; i < HO; i++) holeM.setMatrixAt(i, none); holeM.instanceMatrix.needsUpdate = true; }
 function pause() { if (mode !== 'play' && mode !== 'end') return; if (mode === 'play') mode = 'pause'; document.exitPointerLock?.(); clearInput(); $('pT1').textContent = mode === 'end' ? (m.lastRound.winner === me().team ? 'ربحتو المباراة!' : 'خسرتو المباراة') : 'توقيف'; $('resume').textContent = mode === 'end' ? (net ? 'ارجع للروم' : 'عاود') : 'كمّل'; $('quit').textContent = net ? 'اخرج' : 'القائمة'; board(); show('pause'); }
 function board() {
   const t = document.createElement('table'), u = me().team, head = t.insertRow();
   for (const h of ['فريقك ' + m.score[u], 'قتل', 'مات', 'الخصم ' + m.score[u === 'A' ? 'D' : 'A'], 'قتل', 'مات']) { const c = document.createElement('th'); c.textContent = h; head.append(c); }
   const a = m.players.filter(mine).sort((x, y) => y.kills - x.kills), b = m.players.filter(p => !mine(p)).sort((x, y) => y.kills - x.kills);
-  a.forEach((p, i) => { const r = t.insertRow(); if (p.id === my) r.className = 'me'; for (const v of [p.name, p.kills, p.deaths, b[i].name, b[i].kills, b[i].deaths]) r.insertCell().textContent = v; r.cells[0].prepend(portrait(p.id, 0, p.team)); r.cells[3].prepend(portrait(b[i].id, 0, b[i].team)); });
+  a.forEach((p, i) => { const r = t.insertRow(); if (p.id === my) r.className = 'me'; for (const v of [p.name, p.kills, p.deaths, b[i].name, b[i].kills, b[i].deaths]) r.insertCell().textContent = v; r.cells[0].prepend(portrait(p.face, 0, p.team)); r.cells[3].prepend(portrait(b[i].face, 0, b[i].team)); });
   $('table').replaceChildren(t);
 }
 const SIDE = { A: ['أنتم المهاجمين', 'ازرعو القنبلة في A ولا B'], D: ['أنتم المدافعين', 'ما تخلوهمش يزرعو القنبلة'] };
@@ -566,7 +574,7 @@ function handle() {
       if (own) { kick = Math.min(1.6, kick + { pistol: .5, smg: .3, shotgun: 1.3, rifle: .45, sniper: 1.5 }[e.gun]); if (e.id === my) { p.pitch = Math.min(1.4, p.pitch + { pistol: .008, smg: .0045, shotgun: .03, rifle: .0075, sniper: .04 }[e.gun]); p.yaw += (Math.random() - .5) * .006; } }
     } else if (e.type === 'hit' && e.by === my) { hitA = 1; $('hitm').style.filter = e.dead ? 'hue-rotate(0) drop-shadow(0 0 3px #e5482d) brightness(1.2)' : ''; tone(null, .35, e.head ? 1500 : 900, e.dead ? 400 : 700, .09, 'square'); }
     else if (e.type === 'hurt' && e.id === my) { hurtA = Math.min(1, hurtA + .25 + e.dmg / 90); if (e.by != null) { dirFrom = e.by; dirA = 1; } hiss(null, .5, 700, .12); }
-    else if (e.type === 'death') { feed(e); hiss(p, .5, 500, .25); if (e.id === my) { scoped = false; clearInput(); shake = .5; if (e.by != null && !train) { const k = m.players[e.by], n = document.createElement('div'), w = document.createElement('small'); w.textContent = 'ضربك بـ ' + (WEAPONS[e.gun]?.name || ''); n.append(k.name, w); $('killer').replaceChildren(portrait(k.id, 2, k.team), n); $('killer').hidden = false; killT = 3.2; } } }
+    else if (e.type === 'death') { feed(e); hiss(p, .5, 500, .25); if (e.id === my) { scoped = false; clearInput(); shake = .5; if (e.by != null && !train) { const k = m.players[e.by], n = document.createElement('div'), w = document.createElement('small'); w.textContent = 'ضربك بـ ' + (WEAPONS[e.gun]?.name || ''); n.append(k.name, w); $('killer').replaceChildren(portrait(k.face, 2, k.team), n); $('killer').hidden = false; killT = 3.2; } } }
     else if (e.type === 'reload') { hiss(p, .25, 2600, .05, 'bandpass', 3); setTimeout(() => hiss(p, .3, 1800, .07, 'bandpass', 3), WEAPONS[p.gun].reload * 650); }
     else if (e.type === 'empty' && e.id === my) tone(null, .2, 1800, 900, .03, 'square');
     else if (e.type === 'round') { resetPeople(); viewId = my; speed = 1; scoped = false; lastGun = ''; say(...SIDE[me().team], RULES.buyTime); eyeY = floorY(me().x, me().z) + EYE; if (mode === 'play') openShop(); }
@@ -658,7 +666,7 @@ function quitRoom(text = '') { if (net) { net.link?.say({ t: 'bye' }); const l =
 async function enter(code, create) {
   const name = $('rName').value.trim(); if (!name) { note('اكتب اسمك الأول'); $('rName').focus(); return; }
   opt.name = name.slice(0, 12); save(); wide(); note(create ? 'راه يصنع الروم…' : 'راه يدخل للروم…'); for (const b of ['rMake', 'rJoin']) $(b).disabled = true;
-  const n = net = { code, role: create ? 'host' : 'friend', room: create ? { ...Room.createRoom(myId, name), toWin: opt.len } : null, last: {}, lastIn: {}, heard: clock(), born: clock(), way: null, shots: 0, k: 0, seen: 0, from: null, hold: 0, sendT: 0 };
+  const n = net = { code, role: create ? 'host' : 'friend', room: create ? { ...Room.createRoom(myId, name, opt.face), toWin: opt.len } : null, last: {}, lastIn: {}, heard: clock(), born: clock(), way: null, shots: 0, k: 0, seen: 0, from: null, hold: 0, sendT: 0 };
   try {
     n.link = await openLink({ ...NET, code, id: myId, onLobby: d => net === n && lobby(d), onData: (f, d) => net === n && data(f, d), onWay: w => { if (net === n) { n.way = w; n.heard = clock(); hall(); } } });
     if (net !== n) return n.link.close();
@@ -667,7 +675,7 @@ async function enter(code, create) {
   } catch { if (net === n) { net = null; note('ما قدرناش نتصلو. شوف الـ connexion وعاود.'); } }
   for (const b of ['rMake', 'rJoin']) $(b).disabled = false;
 }
-const hello = () => net.link.say({ t: 'hello', name: opt.name });
+const hello = () => net.link.say({ t: 'hello', name: opt.name, face: opt.face });
 const castRoom = () => { net.link.say({ t: 'room', room: net.room }); hall(); };
 const names = () => { if (m) for (const p of net.room.people) if (m.players[p.slot]) m.players[p.slot].name = p.name; };
 const startMsg = () => ({ t: 'start', room: net.room, lv: m.difficulty, s: Room.snapshot(m) });
@@ -694,10 +702,11 @@ function lobby(d) {
   if (net.role === 'host') {
     if (d.t === 'room' && d.room && d.from !== myId && d.room.host === d.from && d.from < myId && d.room.people?.some(p => p.id === myId)) { net.role = 'friend'; net.room = null; return lobby(d); } // two hosts after a cut: one gives way
     net.last[d.from] = clock(); const known = r.people.some(p => p.id === d.from);
-    if (d.t === 'hello') { if (!Room.join(r, d.from, d.name, m)) return net.link.say({ t: 'full' }, d.from); castRoom(); if (m) { names(); net.link.say(startMsg(), d.from); } }
+    if (d.t === 'hello') { if (!Room.join(r, d.from, d.name, m, d.face)) return net.link.say({ t: 'full' }, d.from); castRoom(); if (m) { names(); net.link.say(startMsg(), d.from); } }
     else if (!known) { if (d.t === 'hi') net.link.say({ t: 'who' }, d.from); }
     else if (d.t === 'bye') away(d.from);
     else if (d.t === 'ready') { Room.setReady(r, d.from, d.v); castRoom(); begin(); }
+    else if (d.t === 'face') { Room.setFace(r, d.from, d.v); castRoom(); }
     else if (d.t === 'team') { Room.setTeam(r, d.from, d.v); castRoom(); }
     return;
   }
@@ -710,7 +719,7 @@ function lobby(d) {
   net.room = q; net.heard = clock(); net.link.setHost(q.host); names(); hall();
   if (d.t === 'start') {
     my = q.people.find(p => p.id === myId).slot; const mm = G.createMatch({ seed: 1, difficulty: ['easy', 'hard'].includes(d.lv) ? d.lv : 'normal', toWin: q.toWin, humans: Object.fromEntries(q.people.filter(p => p.slot >= 0).map(p => [p.slot, p.name])) });
-    if (my < 0 || !Room.applySnapshot(mm, d.s)) return; mm.events.length = 0; net.shots = mm.players[my].seq; net.k = 0; net.from = null; play(mm);
+    if (my < 0 || !Room.applySnapshot(mm, d.s)) return; for (const p of mm.players) if (p.bot) p.name = G.nameOf(p.face); mm.events.length = 0; net.shots = mm.players[my].seq; net.k = 0; net.from = null; play(mm);
   }
 }
 function begin() { if (net.role !== 'host' || net.room.started || !Room.canStart(net.room)) return; const mm = Room.startMatch(net.room, { seed: (Math.random() * 1e9) | 0, difficulty: opt.level, toWin: net.room.toWin }); my = net.room.people[0].id === myId ? net.room.people[0].slot : net.room.people.find(p => p.id === myId).slot; play(mm); net.link.say(startMsg()); }
@@ -760,7 +769,7 @@ const purchase = id => { const ok = G.buy(m, my, id); if (ok && net?.role === 'f
 function hall() { // the room screen
   const r = net?.room; if (!r || mode !== 'room') return;
   $('rIn').hidden = true; $('rHall').hidden = false; put($('rShow'), net.code); lens();
-  for (const [box, t] of [['rA', 'A'], ['rD', 'D']]) $(box).replaceChildren(...Array.from({ length: 4 }, (_, i) => { const p = r.people.filter(q => q.team === t)[i], d = document.createElement('div'); d.textContent = p ? p.name + (p.id === myId ? ' (أنت)' : '') : 'bot'; d.className = p ? p.ready ? 'ok' : '' : 'bot'; return d; }));
+  for (const [box, t] of [['rA', 'A'], ['rD', 'D']]) $(box).replaceChildren(...Array.from({ length: 4 }, (_, i) => { const p = r.people.filter(q => q.team === t)[i], d = document.createElement('div'); d.textContent = p ? p.name + (p.id === myId ? ' (أنت)' : '') : 'bot'; if (p) d.prepend(portrait(p.face, 0, t)); d.className = p ? p.ready ? 'ok' : '' : 'bot'; return d; }));
   const mine = r.people.find(p => p.id === myId); $('rReady').setAttribute('aria-pressed', !!mine?.ready); put($('rReady'), mine?.ready ? 'واجد، نستناو' : 'واجد');
   note(r.started ? 'راهم يلعبو، استنى شوية…' : r.people.length < 2 ? 'ابعث الرابط ولا الـ code لأصحابك' : r.people.every(p => p.ready) ? 'هيا!' : `${r.people.length} في الروم، المباراة تبدا كي الكل يضغط "واجد"` + (net.way === 'relay' ? ' (اتصال غير مباشر: أبطأ شوية)' : ''));
 }
@@ -778,6 +787,14 @@ $('rJoin').onclick = () => { const c = Room.cleanCode($('rCode').value); $('rCod
 $('rReady').onclick = () => { wide(); tell('ready', !net.room.people.find(p => p.id === myId)?.ready); };
 $('rSwap').onclick = () => tell('team', net.room.people.find(p => p.id === myId)?.team === 'A' ? 'D' : 'A');
 $('rQuit').onclick = () => quitRoom();
+function drawMe() { document.querySelectorAll('[data-me]').forEach(b => b.replaceChildren(CAST[opt.face].name, portrait(opt.face))); }
+function openCast() {
+  $('faces').replaceChildren(...CAST.map((c, i) => { const b = document.createElement('button'); b.id = 'face-' + i; b.setAttribute('aria-pressed', i === opt.face); b.append(portrait(i), c.name); b.onclick = () => { opt.face = i; save(); drawMe(); if (net?.room) { Room.setFace(net.room, myId, i); net.role === 'host' ? castRoom() : (hall(), net.link.say({ t: 'face', v: i }, net.room.host)); } closeCast(); }; return b; }));
+  show('cast');
+}
+const closeCast = () => { if (mode === 'room' || mode === 'menu') { show(mode); hall(); } };
+if (!CAST[opt.face]) opt.face = 0;
+document.querySelectorAll('[data-me]').forEach(b => { b.onclick = () => { if (!net?.room?.started) openCast(); }; }); $('cX').onclick = closeCast; drawMe();
 $('rShare').onclick = async () => { const url = Room.inviteLink(location.href, net.code); try { if (navigator.share) return await navigator.share({ title: 'زنقة', text: 'أرواح نلعبو زنقة! الـ code: ' + net.code, url }); await navigator.clipboard.writeText(url); note('الرابط تنسخ، ابعثو لأصحابك'); } catch (e) { if (e.name !== 'AbortError') note(url); } };
 $('friends').hidden = $('dFriends').hidden = !!self.claude; // the Claude preview blocks outside connections
 document.addEventListener('visibilitychange', () => {
@@ -817,6 +834,7 @@ function drawPeople(dt, now) {
     b.fall = p.hp > 0 ? 0 : Math.min(1, b.fall + dt * 3); b.tilt.rotation.order = 'YXZ'; b.tilt.rotation.x = b.fall * b.fall * 1.5; b.tilt.position.y = b.fall * .16;
     b.walk += dt * 10.5 * p.moving; const s = Math.sin(b.walk) * .65 * p.moving * (p.hp > 0 ? 1 : 0), sit = p.act ? .9 : 0;
     b.l.rotation.x = s + sit; b.r.rotation.x = -s; if (sit) b.tilt.position.y = -.25;
+    wear(b, p.face);
     const mood = p.hp <= 0 ? 3 : p.cool > 0 || p.bloom > .004 ? 2 : (now + i * 1.7) % 3.6 < .13 ? 1 : 0, map = b.face.material.map; if (mood !== b.mood || !map.userData.set) { b.mood = mood; map.userData.set = 1; map.offset.set(mood % 2 * .5, mood < 2 ? .5 : 0); }
     b.head.rotation.x = p.hp > 0 ? -p.pitch * .6 : 0;
     b.rims.forEach(k => { k.geometry = k.userData.own || k.parent.geometry; k.visible = !mine(p) && p.hp > 0; }); b.gun.geometry = gunGeo[p.gun]; b.gun.visible = p.hp > 0; b.gun.rotation.x = p.pitch * .8; b.mark.visible = mine(p) && p.hp > 0; b.sh.visible = p.hp > 0;
