@@ -1,5 +1,6 @@
 // Bots only, no human: node tests/sim.mjs — checks that matches finish and are balanced.
-import { createMatch, tick, botsThink, isWalkable, MAP } from '../core.js';
+import { useMap, createMatch, tick, botsThink, isWalkable, MAP } from '../core.js';
+useMap(+process.argv[3] || 0);
 {
   const { level, boxH, COLS, ROWS } = MAP;
   for (let r = 0; r < ROWS; r++) console.log([...Array(COLS)].map((_, c) => { const i = r * COLS + c; return level[i] < 0 ? '#' : boxH[i] ? 'x' : level[i]; }).join(''));
@@ -7,7 +8,7 @@ import { createMatch, tick, botsThink, isWalkable, MAP } from '../core.js';
 for (const difficulty of ['easy', 'normal', 'hard']) {
   const why = {}, win = { A: 0, D: 0 }; let rounds = 0, T = 0, plants = 0, bad = 0, stuck = 0, ms = 0;
   for (let s = 1; s <= (+process.argv[2] || 25); s++) {
-    const m = createMatch({ seed: s * 7919, difficulty });
+    const m = createMatch({ seed: s * 7919, difficulty, map: +process.argv[3] || 0 });
     m.players[0].bot = true;
     let t = 0; const t0 = performance.now();
     while (m.phase !== 'matchEnd' && t < 2000) {

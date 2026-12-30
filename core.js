@@ -26,48 +26,87 @@ export const DIFFICULTY = {
 };
 export const botReaction = level => DIFFICULTY[level].react;
 
-/* ---------- Map: a hillside quarter, port below (south), upper square above (north) ---------- */
+/* ---------- Maps. floors: [col, row, col, row, level]; boxes: [col, row, height] ---------- */
 const CELL = 2, COLS = 34, ROWS = 30, STEP = .4;
-const level = new Int8Array(COLS * ROWS).fill(-1); // -1 = building, else floor level
-const boxH = new Float32Array(COLS * ROWS);        // height of a crate or stall on the cell
+const level = new Int8Array(COLS * ROWS);     // -1 = building, else floor level
+const boxH = new Float32Array(COLS * ROWS);   // height of a crate, stall or pool on the cell
 const at = (c, r) => (c < 0 || r < 0 || c >= COLS || r >= ROWS ? -1 : r * COLS + c);
-const carve = (c0, r0, c1, r1, l) => { for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) level[at(c, r)] = l; };
-[
-  [13, 1, 20, 4, 4],                                                             // upper square (D spawn)
-  [12, 25, 21, 28, 0],                                                           // port gate (A spawn)
-  [2, 8, 10, 14, 2],                                                             // site 1: covered souk
-  [23, 7, 31, 13, 4],                                                            // site 2: terrace
-  [14, 5, 15, 7, 4], [14, 8, 15, 9, 3], [14, 10, 15, 11, 2],                     // upper alley stairs
-  [14, 12, 19, 17, 2],                                                           // middle square
-  [18, 18, 19, 19, 2], [18, 20, 19, 21, 1], [18, 22, 19, 24, 0],                 // lower alley stairs
-  [8, 2, 12, 3, 4], [8, 4, 9, 4, 4], [8, 5, 9, 6, 3], [8, 7, 9, 7, 2],           // upper square > souk
-  [21, 2, 27, 3, 4], [26, 4, 27, 6, 4],                                          // upper square > terrace
-  [3, 26, 11, 27, 0], [3, 20, 4, 25, 0], [3, 17, 4, 19, 1], [3, 15, 4, 16, 2],   // port > souk
-  [22, 26, 30, 27, 0], [29, 22, 30, 25, 0], [29, 20, 30, 21, 1], [29, 18, 30, 19, 2], [29, 16, 30, 17, 3], [29, 14, 30, 15, 4],
-  [11, 13, 13, 14, 2],                                                           // middle > souk
-  [20, 12, 20, 13, 2], [21, 12, 21, 13, 3], [22, 12, 22, 13, 4],                 // middle > terrace
-  [5, 22, 17, 23, 0],                                                            // lower back street
-].forEach(a => carve(...a));
-[
-  [4, 10, 1.1], [8, 10, 1.1], [3, 12, 1.1], [9, 13, 2.2], [6, 9, 1.1], [2, 8, 2.2],   // souk stalls
-  [25, 9, 1.1], [29, 9, 2.2], [27, 12, 1.1], [30, 12, 1.1], [24, 11, 1.1], [31, 7, 2.2],
-  [16, 14, 1.1], [17, 14, 1.1], [16, 15, 1.1], [17, 15, 1.1],                    // fountain
-  [13, 1, 1.1], [20, 4, 2.2], [12, 28, 2.2], [21, 25, 1.1], [7, 26, 1.1], [26, 27, 1.1], [11, 22, 1.1],
-].forEach(([c, r, h]) => { boxH[at(c, r)] = h; });
-
 const mid = (c, r) => ({ x: (c + .5) * CELL, z: (r + .5) * CELL });
 const idx = (x, z) => at(Math.floor(x / CELL), Math.floor(z / CELL));
-export const MAP = {
-  CELL, COLS, ROWS, STEP, level, boxH,
-  sites: [
-    { name: 'السوق', letter: 'A', rect: [2, 8, 10, 14], center: mid(6, 11), doors: [mid(3, 16), mid(12, 13), mid(8, 6)], via: [mid(3, 21), mid(15, 16)] },
-    { name: 'السطحة', letter: 'B', rect: [23, 7, 31, 13], center: mid(27, 10), doors: [mid(29, 16), mid(21, 12), mid(26, 5)], via: [mid(29, 22), mid(18, 16)] },
-  ],
-  spawns: {
-    A: [mid(14, 27), mid(16, 27), mid(18, 27), mid(20, 27)],
-    D: [mid(14, 2), mid(16, 2), mid(18, 2), mid(17, 3)],
+export const MAPS = [
+  { name: 'الحومة', yaw: { A: 0, D: Math.PI }, middle: mid(16, 16), // a hillside quarter: port below (south), upper square above (north)
+    floors: [
+      [13, 1, 20, 4, 4],                                                             // upper square (D spawn)
+      [12, 25, 21, 28, 0],                                                           // port gate (A spawn)
+      [2, 8, 10, 14, 2],                                                             // site 1: covered souk
+      [23, 7, 31, 13, 4],                                                            // site 2: terrace
+      [14, 5, 15, 7, 4], [14, 8, 15, 9, 3], [14, 10, 15, 11, 2],                     // upper alley stairs
+      [14, 12, 19, 17, 2],                                                           // middle square
+      [18, 18, 19, 19, 2], [18, 20, 19, 21, 1], [18, 22, 19, 24, 0],                 // lower alley stairs
+      [8, 2, 12, 3, 4], [8, 4, 9, 4, 4], [8, 5, 9, 6, 3], [8, 7, 9, 7, 2],           // upper square > souk
+      [21, 2, 27, 3, 4], [26, 4, 27, 6, 4],                                          // upper square > terrace
+      [3, 26, 11, 27, 0], [3, 20, 4, 25, 0], [3, 17, 4, 19, 1], [3, 15, 4, 16, 2],   // port > souk
+      [22, 26, 30, 27, 0], [29, 22, 30, 25, 0], [29, 20, 30, 21, 1], [29, 18, 30, 19, 2], [29, 16, 30, 17, 3], [29, 14, 30, 15, 4],
+      [11, 13, 13, 14, 2],                                                           // middle > souk
+      [20, 12, 20, 13, 2], [21, 12, 21, 13, 3], [22, 12, 22, 13, 4],                 // middle > terrace
+      [5, 22, 17, 23, 0],                                                            // lower back street
+    ],
+    boxes: [
+      [4, 10, 1.1], [8, 10, 1.1], [3, 12, 1.1], [9, 13, 2.2], [6, 9, 1.1], [2, 8, 2.2],   // souk stalls
+      [25, 9, 1.1], [29, 9, 2.2], [27, 12, 1.1], [30, 12, 1.1], [24, 11, 1.1], [31, 7, 2.2],
+      [16, 14, 1.1], [17, 14, 1.1], [16, 15, 1.1], [17, 15, 1.1],                    // fountain
+      [13, 1, 1.1], [20, 4, 2.2], [12, 28, 2.2], [21, 25, 1.1], [7, 26, 1.1], [26, 27, 1.1], [11, 22, 1.1],
+    ],
+    sites: [
+      { letter: 'A', rect: [2, 8, 10, 14], center: mid(6, 11), doors: [mid(3, 16), mid(12, 13), mid(8, 6)], via: [mid(3, 21), mid(15, 16)] },
+      { letter: 'B', rect: [23, 7, 31, 13], center: mid(27, 10), doors: [mid(29, 16), mid(21, 12), mid(26, 5)], via: [mid(29, 22), mid(18, 16)] },
+    ],
+    spawns: { A: [mid(14, 27), mid(16, 27), mid(18, 27), mid(20, 27)], D: [mid(14, 2), mid(16, 2), mid(18, 2), mid(17, 3)] },
   },
-};
+  { name: 'القصر', yaw: { A: -Math.PI / 2, D: Math.PI / 2 }, middle: mid(14, 11), // a mud-brick town in the desert around a pool: gate in the west, granary north, palm garden south
+    floors: [
+      [1, 12, 4, 17, 0],                                                                        // west gate (A spawn)
+      [26, 12, 29, 17, 0],                                                                      // east court (D spawn)
+      [13, 11, 20, 18, 0],                                                                      // the pool
+      [15, 2, 23, 8, 2],                                                                        // site 1: granary
+      [14, 21, 22, 27, 0],                                                                      // site 2: palm garden
+      [2, 6, 3, 11, 0], [2, 4, 6, 5, 0], [7, 4, 9, 5, 1], [10, 4, 14, 5, 2],                    // gate > granary, by the north
+      [5, 12, 12, 13, 0],                                                                       // gate > pool, covered passage
+      [2, 18, 3, 25, 0], [4, 24, 13, 25, 0],                                                    // gate > garden, by the south
+      [17, 10, 18, 10, 1], [17, 9, 18, 9, 2],                                                   // pool > granary
+      [16, 19, 17, 20, 0],                                                                      // pool > garden
+      [21, 16, 25, 17, 0],                                                                      // pool > east court
+      [27, 10, 28, 11, 0], [27, 8, 28, 9, 1], [27, 5, 28, 7, 2], [24, 5, 26, 6, 2],             // court > granary
+      [27, 18, 28, 24, 0], [23, 23, 26, 24, 0],                                                 // court > garden
+      [8, 6, 9, 9, 1], [8, 10, 9, 11, 0], [8, 14, 9, 23, 0],                                    // cross street in the west
+    ],
+    boxes: [
+      [15, 13, .5], [16, 13, .5], [17, 13, .5], [18, 13, .5], [15, 14, .5], [16, 14, .5], [17, 14, .5], [18, 14, .5], [15, 15, .5], [16, 15, .5], [17, 15, .5], [18, 15, .5], // water
+      [13, 15, 2.2], [20, 14, 2.2], [13, 17, 1.1], [20, 12, 1.1],
+      [17, 4, 1.1], [21, 4, 1.1], [16, 7, 2.2], [22, 7, 1.1], [19, 2, 2.2], [20, 7, 1.1],       // granary jars and crates
+      [16, 23, 1.1], [20, 23, 1.1], [16, 26, 2.2], [20, 26, 1.1], [18, 27, 1.1], [14, 21, 1.1], [22, 21, 2.2], // garden planters
+      [1, 17, 1.1], [29, 12, 1.1], [8, 18, 1.1], [28, 20, 1.1], [6, 4, 1.1],
+    ],
+    sites: [
+      { letter: 'A', rect: [15, 2, 23, 8], center: mid(19, 5), doors: [mid(12, 5), mid(17, 10), mid(25, 5)], via: [mid(5, 5), mid(15, 11)] },
+      { letter: 'B', rect: [14, 21, 22, 27], center: mid(18, 24), doors: [mid(12, 24), mid(16, 19), mid(25, 23)], via: [mid(3, 23), mid(15, 17)] },
+    ],
+    spawns: { A: [mid(2, 13), mid(3, 14), mid(3, 15), mid(2, 16)], D: [mid(28, 13), mid(27, 14), mid(27, 15), mid(28, 16)] },
+  },
+];
+export const MAP = { CELL, COLS, ROWS, STEP, level, boxH, sites: [], spawns: {}, yaw: {}, id: -1 };
+export const isMap = n => Number.isInteger(n) && n >= 0 && n < MAPS.length;
+// One map at a time is in use: the same arrays are filled again, so whoever holds MAP sees the new one.
+export function useMap(n) {
+  const id = isMap(n) ? n : 0, d = MAPS[id];
+  if (MAP.id === id) return id;
+  level.fill(-1); boxH.fill(0);
+  for (const [c0, r0, c1, r1, l] of d.floors) for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) level[at(c, r)] = l;
+  for (const [c, r, h] of d.boxes) boxH[at(c, r)] = h;
+  Object.assign(MAP, { id, name: d.name, sites: d.sites, spawns: d.spawns, yaw: d.yaw, middle: d.middle });
+  return id;
+}
+useMap(0);
 export const floorY = (x, z) => { const i = idx(x, z); return i < 0 || level[i] < 0 ? 0 : level[i] * STEP; };
 export const isWalkable = (x, z) => { const i = idx(x, z); return i >= 0 && level[i] >= 0 && !boxH[i]; };
 export const siteAt = (x, z) => MAP.sites.findIndex(({ rect: [a, b, c, d] }) =>
@@ -150,9 +189,10 @@ const NAMES = ['قرنفل', 'زيتون', 'تمرة', 'ياسمين', 'نعنا
 const give = (p, id) => { const w = WEAPONS[id]; p.guns[id] = { mag: w.mag, reserve: w.reserve }; p.gun = id; p.reload = 0; };
 export const nameOf = face => NAMES[(face + 7) % 8];
 export const isFace = f => Number.isInteger(f) && f >= 0 && f < 8;
-export function createMatch({ seed = 1, difficulty = 'normal', side = 'A', humans = { 0: 'أنت' }, faces = {}, toWin = RULES.roundsToWin } = {}) {
+export function createMatch({ seed = 1, difficulty = 'normal', side = 'A', humans = { 0: 'أنت' }, faces = {}, toWin = RULES.roundsToWin, map = 0 } = {}) {
+  map = useMap(map);
   const other = side === 'A' ? 'D' : 'A';
-  const m = { seed, difficulty, toWin: toWin === 3 ? 3 : RULES.roundsToWin, phase: 'buy', clock: 0, round: 0, score: { A: 0, D: 0 }, lastRound: null, bomb: null, events: [], plan: null, alert: null, players: [] };
+  const m = { seed, difficulty, map, toWin: toWin === 3 ? 3 : RULES.roundsToWin, phase: 'buy', clock: 0, round: 0, score: { A: 0, D: 0 }, lastRound: null, bomb: null, events: [], plan: null, alert: null, players: [] };
   const face = i => (isFace(faces[i]) ? faces[i] : i), taken = Object.keys(humans).map(i => face(+i)), left = [0, 1, 2, 3, 4, 5, 6, 7].filter(f => !taken.includes(f));
   for (let i = 0; i < 8; i++) { const human = i in humans, f = human ? face(i) : left.includes(i) ? left.splice(left.indexOf(i), 1)[0] : left.pop(); m.players.push({
     id: i, face: f, name: human ? humans[i] : nameOf(f), bot: !human, team: i < 4 ? side : other,
@@ -169,7 +209,7 @@ function newRound(m) {
   for (const t of ['A', 'D']) m.players.filter(p => p.team === t).forEach((p, i) => {
     if (p.hp <= 0 || !p.guns.pistol) { p.guns = {}; p.armor = 0; give(p, 'pistol'); }
     for (const id in p.guns) p.guns[id] = { mag: WEAPONS[id].mag, reserve: WEAPONS[id].reserve };
-    Object.assign(p, MAP.spawns[t][i], { hp: 100, yaw: t === 'A' ? 0 : Math.PI, pitch: 0, cool: 0, bloom: 0, reload: 0, moving: 0, hasBomb: false, act: null, ai: {} });
+    Object.assign(p, MAP.spawns[t][i], { hp: 100, yaw: MAP.yaw[t], pitch: 0, cool: 0, bloom: 0, reload: 0, moving: 0, hasBomb: false, act: null, ai: {} });
     if (p.bot) botBuy(m, p);
   });
   const c = pick(m, m.players.filter(p => p.team === 'A'));

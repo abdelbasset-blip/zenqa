@@ -1,6 +1,6 @@
 // Zenqa — room rules for playing with friends. No network and no DOM here, so it runs in Node.
 // One phone (the host) runs the match. The others send input and draw the snapshots they get back.
-import { RULES, WEAPONS, createMatch, applyHit, damageFor, hasLineOfSight, isWalkable, startAction, stopAction, switchGun, reload, buy, wrap, isFace } from './core.js';
+import { RULES, WEAPONS, createMatch, applyHit, damageFor, hasLineOfSight, isWalkable, startAction, stopAction, switchGun, reload, buy, wrap, isFace, isMap } from './core.js';
 import { speak } from './guide.js';
 
 /* ---------- Code and link ---------- */
@@ -16,7 +16,7 @@ const cleanName = n => String(n ?? '').replace(/[\u0000-\u001f\u200e\u200f\u202a
 /* ---------- Room ---------- */
 const count = (r, t) => r.people.filter(p => p.team === t).length;
 const faceOr = (f, d = 0) => (isFace(f) ? f : d);
-export const createRoom = (id, name, face) => ({ host: id, started: false, toWin: 5, people: [{ id, face: faceOr(face), name: cleanName(name), team: 'A', ready: false, slot: -1 }] });
+export const createRoom = (id, name, face) => ({ host: id, started: false, toWin: 5, map: 0, people: [{ id, face: faceOr(face), name: cleanName(name), team: 'A', ready: false, slot: -1 }] });
 export function join(r, id, name, m = null, face = 0) {
   if (r.people.some(p => p.id === id)) return true;
   if (r.people.length >= 8) return false;
@@ -47,15 +47,15 @@ export function setTeam(r, id, t) {
 export const setFace = (r, id, f) => { const p = r.people.find(q => q.id === id); if (p && !r.started && isFace(f)) p.face = f; };
 export const canStart = r => r.people.length >= 2 && r.people.every(p => p.ready);
 export const nextHost = r => r.people[0]?.id ?? null; // people are kept in order of arrival
-export function startMatch(r, { seed, difficulty, toWin }) {
+export function startMatch(r, { seed, difficulty, toWin, map }) {
   const free = { A: 0, D: 4 }, humans = {}, faces = {};
   for (const p of r.people) { p.slot = free[p.team]++; humans[p.slot] = p.name; faces[p.slot] = p.face; }
   r.started = true;
-  return createMatch({ seed, difficulty, side: 'A', humans, faces, toWin });
+  return createMatch({ seed, difficulty, side: 'A', humans, faces, toWin, map });
 }
 export function cleanRoom(r) { // a room that came over the network
   if (!r || !Array.isArray(r.people)) return null;
-  return { host: String(r.host), started: !!r.started, toWin: r.toWin === 3 ? 3 : 5, people: r.people.slice(0, 8).map(p => ({ id: String(p.id).slice(0, 24), face: faceOr(p.face), name: cleanName(p.name), team: p.team === 'D' ? 'D' : 'A', ready: !!p.ready, slot: Number.isInteger(p.slot) && p.slot >= 0 && p.slot < 8 ? p.slot : -1 })) };
+  return { host: String(r.host), started: !!r.started, toWin: r.toWin === 3 ? 3 : 5, map: isMap(r.map) ? r.map : 0, people: r.people.slice(0, 8).map(p => ({ id: String(p.id).slice(0, 24), face: faceOr(p.face), name: cleanName(p.name), team: p.team === 'D' ? 'D' : 'A', ready: !!p.ready, slot: Number.isInteger(p.slot) && p.slot >= 0 && p.slot < 8 ? p.slot : -1 })) };
 }
 
 /* ---------- What the host accepts from a friend ---------- */

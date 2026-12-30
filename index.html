@@ -120,7 +120,7 @@ tr.me td:nth-child(-n+3){color:var(--sun);font-weight:800}
 </style>
 <div class="panel" id="menu" hidden><div class="in">
   <div class="hd"><h1>زنقة</h1><button class="me" data-me aria-label="اختار شخصيتك"></button></div>
-  <p>أربعة ضد أربعة في حومة فوق المرسى. ازرع القنبلة ولا فكّكها.</p>
+  <div class="row" id="oMap"><span>الخريطة</span><button data-v="0">الحومة</button><button data-v="1">القصر</button></div>
   <div class="row" id="oSide"><span>تبدا</span><button data-v="A">مهاجم</button><button data-v="D">مدافع</button><button id="mLen" class="len"></button></div>
   <div class="row" id="oLevel"><span>المستوى</span><button data-v="easy">ساهل</button><button data-v="normal">متوسط</button><button data-v="hard">صعيب</button></div>
   <button class="go" id="play">العب ضد الـ bots</button>
@@ -132,7 +132,7 @@ tr.me td:nth-child(-n+3){color:var(--sun);font-weight:800}
 #done .go{margin-top:8px}
 #menu .hd{margin-bottom:0}.hd .me{display:flex;align-items:center;gap:8px;background:#fff8e826;padding:4px 6px 4px 12px;min-height:52px;font-size:15px}.me canvas{width:46px;height:46px;border-radius:8px;background:#fff8e8}#room .hd .me{margin-inline-start:auto}#room .hd .me+.len{margin-inline-start:0}
 #faces{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}#faces button{background:#fff8e81f;border-radius:11px;padding:6px 6px 7px;font:400 19px/1.1 Lalezar,Tajawal}#faces canvas{width:100%;max-width:104px;aspect-ratio:1;margin:0 auto 5px;border-radius:8px;background:#cfe3e0}#faces [aria-pressed=true]{background:var(--sun);color:#2b1a00}
-.teams canvas{display:inline-block;width:26px;height:26px;vertical-align:middle;margin-inline-end:7px;border-radius:5px;background:#fff8e8}.row .len{flex:0 0 96px;background:var(--sea)}#room .hd .len{background:var(--sea);margin-inline-start:auto}.len:disabled{opacity:.75}
+.teams canvas{display:inline-block;width:26px;height:26px;vertical-align:middle;margin-inline-end:7px;border-radius:5px;background:#fff8e8}.row .len{flex:0 0 92px;background:var(--sea)}#room .hd .len{background:var(--sea);margin-inline-start:auto}.len:disabled{opacity:.75}
 #goals b{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:5px;font:700 13px/1 Tajawal,system-ui;direction:ltr;white-space:nowrap;opacity:.8}
 #goals i{font:400 18px/1 Lalezar,Tajawal;font-style:normal;min-width:26px;height:26px;padding:5px 4px 0;text-align:center;border-radius:7px;background:#07323ccc;border:2px solid var(--lime)}
 #goals .go1{opacity:1}#goals .go1 i{background:var(--sun);color:#2b1a00;border-color:#2b1a00;text-shadow:none}#goals .call i{background:var(--red)}
@@ -168,7 +168,7 @@ input[type=text]{flex:1;min-height:48px;border-radius:9px;border:2px solid #fff8
   <div id="rHall" hidden>
     <div class="hd"><span id="rShow"></span><button class="me" data-me aria-label="اختار شخصيتك"></button><button id="rLen" class="len"></button><button class="go" id="rShare">ابعث الرابط</button></div>
     <div class="teams"><div><b>المهاجمين</b><div id="rA" style="padding:0;background:none"></div></div><div><b>المدافعين</b><div id="rD" style="padding:0;background:none"></div></div></div>
-    <div class="row"><button class="go" id="rReady" style="flex:2">واجد</button><button id="rSwap">بدّل الفريق</button><button id="rQuit">اخرج</button></div>
+    <div class="row"><button class="go" id="rReady" style="flex:2">واجد</button><button id="rSwap">بدّل الفريق</button><button id="rMap" class="len"></button><button id="rQuit">اخرج</button></div>
   </div>
   <p id="rNote" role="status"></p>
 </div></div>
@@ -204,7 +204,7 @@ import { CAST, FACE, MURALS, drawFace, drawPortrait, paintMural } from './art.js
 const { RULES, WEAPONS, MAP, EYE, floorY } = G, { CELL, COLS, ROWS, STEP, level, boxH } = MAP;
 const $ = id => document.getElementById(id), stage = $('stage');
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const opt = { side: 'A', level: 'easy', sens: 1, auto: 0, sound: 1, way: 1, trained: 0, len: 5, face: 0 };
+const opt = { side: 'A', level: 'easy', sens: 1, auto: 0, sound: 1, way: 1, trained: 0, len: 5, face: 0, map: 0 };
 try { Object.assign(opt, JSON.parse(localStorage.getItem('zenqa') || '{}')); } catch {}
 const save = () => { try { localStorage.setItem('zenqa', JSON.stringify(opt)); } catch {} };
 const hash = (a, b, c = 0) => { let h = Math.imul(a + 71, 374761393) ^ Math.imul(b + 13, 668265263) ^ Math.imul(c + 7, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -244,7 +244,7 @@ function inst(geo, mat, list, { cast = true, recv = true } = {}) {
   if (!list.length) return;
   const m = new THREE.InstancedMesh(geo, mat, list.length);
   list.forEach((o, i) => { m.setMatrixAt(i, mat4(o.p, o.r, o.s)); m.setColorAt(i, C.set(o.c ?? '#fff')); });
-  m.castShadow = cast; m.receiveShadow = recv; m.frustumCulled = false; scene.add(m); return m;
+  m.castShadow = cast; m.receiveShadow = recv; m.frustumCulled = false; world.add(m); return m;
 }
 // Many coloured shapes in one mesh: [geometry, position, rotation, scale, colour]
 function merged(parts) {
@@ -259,25 +259,36 @@ function merged(parts) {
   return g;
 }
 const box = new THREE.BoxGeometry(1, 1, 1), cyl = new THREE.CylinderGeometry(.5, .5, 1, 10), ball = new THREE.SphereGeometry(.5, 10, 8), cone = new THREE.ConeGeometry(.5, 1, 8), plane = new THREE.PlaneGeometry(1, 1);
-const vcol = lam({ vertexColors: true });
+const vcol = lam({ vertexColors: true }), SHARED = new Set([box, cyl, ball, cone, plane]);
 const onFont = []; // pictures with words are drawn again once the lettering has loaded
 
-/* ---------- The quarter ---------- */
-{
-  scene.fog = new THREE.Fog('#f3d9b4', 85, 260);
+/* ---------- The two places. The first is a white quarter above the port, the second a mud-brick town in the desert ---------- */
+const THEMES = [
+  { fog: '#f3d9b4', sky: ['#2f86b8', '#7cc0d8', '#ffe2b0', '#ffd193', '#e8b57c'], light: ['#bfe3f5', '#c79a6b', 1.75], sun: ['#ffd9a0', 3.1, [-14, 46, 74]], stone: [0, 14, 34], mortar: '#b8a288',
+    paint: ['#fffaf0', '#fff4e0', '#fdeccb', '#eef5f4', '#f7dfba', '#fffaf0'], band: ['#79b7cf', '#e0a45e'], dye: ['#1c6f8f', '#2d8a6b', '#8a3b24', '#1c4f8f', '#b5762a'], roof: '#e9e2d2', height: [5.2, 3.6], first: 0, rim: '#ff2412' },
+  { fog: '#efb98a', sky: ['#35518f', '#8a7aa8', '#ffb27a', '#ffcf8f', '#d98f55'], light: ['#d8d0f0', '#d9a070', 2.3], sun: ['#ffc07a', 3.3, [-40, 40, 62]], stone: [0, 32, 78], mortar: '#b98a58',
+    paint: ['#d99a5c', '#cf8c50', '#e0a86c', '#c98348', '#e6b47c', '#d4935a'], band: ['#f3dcb4', '#a8552c'], dye: ['#7a4a22', '#1c6f8f', '#8a3b24', '#5a3a1c', '#2d6a5b'], roof: '#c98348', height: [4.6, 4.4], first: 4, rim: '#12e6ff' },
+];
+let world = null, worldId = -1;
+function ensureWorld(n) { if (worldId !== n) buildWorld(n); }
+function buildWorld(n) {
+  G.useMap(n); worldId = MAP.id; const TH = THEMES[worldId], desert = worldId === 1; onFont.length = 0;
+  if (world) { scene.remove(world); world.traverse(o => { if (o.isLight) o.dispose?.(); if (o.isInstancedMesh) o.dispose(); if (o.geometry && !SHARED.has(o.geometry)) o.geometry.dispose(); if (o.material && o.material !== vcol) { o.material.map?.dispose(); o.material.dispose(); } }); }
+  world = new THREE.Group(); scene.add(world);
+  scene.fog = new THREE.Fog(TH.fog, 85, 260);
   const sky = new THREE.Mesh(new THREE.SphereGeometry(380, 24, 12), new THREE.MeshBasicMaterial({ side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: false,
-    map: tex(8, 256, (g, w, h) => { const l = g.createLinearGradient(0, 0, 0, h); l.addColorStop(0, '#2f86b8'); l.addColorStop(.3, '#7cc0d8'); l.addColorStop(.47, '#ffe2b0'); l.addColorStop(.5, '#ffd193'); l.addColorStop(1, '#e8b57c'); g.fillStyle = l; g.fillRect(0, 0, w, h); }) }));
-  scene.add(sky);
-  scene.add(new THREE.HemisphereLight('#bfe3f5', '#c79a6b', 1.75));
-  const sun = new THREE.DirectionalLight('#ffd9a0', 3.1); sun.position.set(-14, 46, 74); sun.target.position.set(34, 0, 30);
+    map: tex(8, 256, (g, w, h) => { const l = g.createLinearGradient(0, 0, 0, h); [0, .3, .47, .5, 1].forEach((k, i) => l.addColorStop(k, TH.sky[i])); g.fillStyle = l; g.fillRect(0, 0, w, h); }) }));
+  world.add(sky);
+  world.add(new THREE.HemisphereLight(...TH.light));
+  const sun = new THREE.DirectionalLight(TH.sun[0], TH.sun[1]); sun.position.set(...TH.sun[2]); sun.target.position.set(34, 0, 30);
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0006; sun.shadow.normalBias = .04;
   Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 44, bottom: -44, near: 1, far: 150 });
-  scene.add(sun, sun.target);
+  world.add(sun, sun.target);
 
   const speck = (g, w, h, n, a) => { for (let i = 0; i < n; i++) { g.fillStyle = `rgba(${Math.random() < .5 ? '60,40,20' : '255,255,255'},${Math.random() * a})`; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 5, 1 + Math.random() * 5); } };
   const stone = tex(128, 128, (g, w, h) => {
-    g.fillStyle = '#b8a288'; g.fillRect(0, 0, w, h);
-    for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { const v = 205 + Math.random() * 45; g.fillStyle = `rgb(${v},${v - 14},${v - 34})`; g.beginPath(); g.roundRect(x * 32 + (y % 2) * 16 + 1.5 - 16, y * 32 + 1.5, 29, 29, 5); g.fill(); if (x === 3) { g.beginPath(); g.roundRect(x * 32 + (y % 2) * 16 + 17.5, y * 32 + 1.5, 29, 29, 5); g.fill(); } }
+    g.fillStyle = TH.mortar; g.fillRect(0, 0, w, h);
+    for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { const v = 205 + Math.random() * 45; g.fillStyle = `rgb(${v},${v - TH.stone[1]},${v - TH.stone[2]})`; g.beginPath(); g.roundRect(x * 32 + (y % 2) * 16 + 1.5 - 16, y * 32 + 1.5, 29, 29, 5); g.fill(); if (x === 3) { g.beginPath(); g.roundRect(x * 32 + (y % 2) * 16 + 17.5, y * 32 + 1.5, 29, 29, 5); g.fill(); } }
     speck(g, w, h, 160, .12);
   });
   const tiles = tex(128, 128, (g, w, h) => {
@@ -291,15 +302,22 @@ const onFont = []; // pictures with words are drawn again once the lettering has
   const isFloor = (c, r) => c >= 0 && r >= 0 && c < COLS && r < ROWS && level[r * COLS + c] >= 0;
   const inSite = (c, r) => MAP.sites.some(({ rect: a }) => c >= a[0] && r >= a[1] && c <= a[2] && r <= a[3]);
   const F = [], T = [], B = [], edge = [], low = [], crates = [], fruit = [], tanks = [];
-  const paint = ['#fffaf0', '#fff4e0', '#fdeccb', '#eef5f4', '#f7dfba', '#fffaf0'];
+  const paint = TH.paint, clay = [], green = [], palms = [];
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
     const x = (c + .5) * CELL, z = (r + .5) * CELL, i = r * COLS + c;
     if (level[i] >= 0) {
       const y = level[i] * STEP, v = .9 + hash(c, r) * .1, cell = { p: [x, (y - 1) / 2, z], s: [CELL, y + 1, CELL], c: new THREE.Color(v, v * .985, v * .96) };
       (inSite(c, r) ? T : F).push(cell);
       if (boxH[i]) {
-        const h = boxH[i], fountain = c >= 16 && c <= 17 && r >= 14 && r <= 15;
+        const h = boxH[i], fountain = desert ? h < 1 : c >= 16 && c <= 17 && r >= 14 && r <= 15;
         if (fountain) { T.push({ p: [x, y + h / 2, z], s: [CELL, h, CELL] }); continue; }
+        if (desert) { // jars and baskets of dates in the granary, planters with palms elsewhere
+          const store = r < 10 && c > 12;
+          if (h > 2) for (const [a, b, k] of store ? [[-.48, -.45, 1], [.5, -.4, .9], [-.4, .5, .92], [.48, .5, 1]] : [[0, 0, 1.9]]) clay.push([cyl, [x + a, y + .75 * k, z + b], [0, 0, 0], [.92 * k, 1.5 * k, .92 * k], '#b5653a'], [ball, [x + a, y + 1.45 * k, z + b], [0, 0, 0], [.94 * k, .7 * k, .94 * k], '#c4764a'], [cyl, [x + a, y + 1.95 * k, z + b], [0, 0, 0], [.5 * k, .36 * k, .5 * k], '#a8552c']);
+          else if (store || c < 10) { crates.push({ p: [x, y + .5, z], s: [2, 1, 2] }); for (let k = 0; k < 25; k++) fruit.push({ p: [x - .76 + (k % 5) * .38, y + 1.06, z - .76 + ((k / 5) | 0) * .38], s: [.36, .26, .3], c: ['#6b3416', '#8a4a1e', '#d98a2b'][(c + k) % 3] }); }
+          else { clay.push([box, [x, y + .5, z], [0, 0, 0], [2, 1, 2], '#c98348'], [box, [x, y + 1.02, z], [0, 0, 0], [1.7, .1, 1.7], '#5a3a1c']); for (let k = 0; k < 6; k++) green.push({ p: [x + Math.cos(k * 1.05) * .55, y + 1.22, z + Math.sin(k * 1.05) * .55], s: [.6, .45, .6], c: k % 2 ? '#4e7d35' : '#6b9440' }); palms.push([x, y + 1, z, 5 + hash(c, r, 4) * 1.6]); }
+          continue;
+        }
         if (h > 2) hash(c, r, 3) < .5 ? tanks.push({ p: [x, y + 1.1, z], s: [1.9, 2.2, 1.9], c: '#2f7fa6' }, { p: [x, y + 2.25, z], s: [.7, .14, .7], c: '#1f5d7c' })
           : crates.push({ p: [x, y + .55, z], s: [2, 1.1, 2] }, { p: [x, y + 1.65, z], s: [1.96, 1.1, 1.96], r: [0, .05, 0], c: '#f2dcc0' });
         else {
@@ -310,10 +328,10 @@ const onFont = []; // pictures with words are drawn again once the lettering has
       }
       for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!isFloor(c + dc, r + dr)) edge.push({ x: x + dc, z: z + dr, y, dc, dr, a: Math.atan2(-dc, -dr), h: hash(c, r, dc * 3 + dr), c, r, back: r + dr >= ROWS - 1 });
     } else {
-      const gc = Math.floor((c + (r % 7 < 3 ? 1 : 0)) / 3), gr = Math.floor(r / 3), k = hash(gc, gr), sea = r >= ROWS - 1;
-      const top = sea ? 1.25 : 5.2 + k * 3.6 + (ROWS - r) * .05;
+      const gc = Math.floor((c + (r % 7 < 3 ? 1 : 0)) / 3), gr = Math.floor(r / 3), k = hash(gc, gr), sea = !desert && r >= ROWS - 1;
+      const top = sea ? 1.25 : TH.height[0] + k * TH.height[1] + (ROWS - r) * .05;
       B.push({ p: [x, top / 2 - .5, z], s: [CELL, top + 1, CELL], c: paint[Math.floor(hash(gc, gr, 5) * paint.length)] });
-      if (!sea && hash(c, r, 9) < .1) low.push({ p: [x, top + .55, z], s: [1.1, 1.1, 1.1], c: '#e9e2d2' });
+      if (!sea && hash(c, r, 9) < .1) low.push({ p: [x, top + .55, z], s: [1.1, 1.1, 1.1], c: TH.roof });
     }
   }
   inst(box, lam({ map: stone }), F, { cast: false }); inst(box, lam({ map: tiles }), T);
@@ -325,38 +343,50 @@ const onFont = []; // pictures with words are drawn again once the lettering has
   const doorT = tex(128, 256, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#d9b27c'; arch(g, 2, 2, 124, 254); g.fill(); g.fillStyle = '#fff'; arch(g, 16, 18, 96, 238); g.fill(); g.fillStyle = '#0003'; g.fillRect(63, 20, 3, 236); g.fillStyle = '#0002'; for (const [X, Y] of [[24, 80], [72, 80], [24, 170], [72, 170]]) g.fillRect(X, Y, 32, 66); g.fillStyle = '#5b3d12'; for (let y = 60; y < 250; y += 24) for (const X of [20, 58, 70, 106]) { g.beginPath(); g.arc(X, y, 2.6, 0, 7); g.fill(); } });
   const winT = tex(128, 160, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#cfae80'; arch(g, 14, 0, 100, 152); g.fill(); g.fillStyle = '#123a45'; arch(g, 24, 10, 80, 136); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 5; for (let x = 34; x < 104; x += 15) { g.beginPath(); g.moveTo(x, 14); g.lineTo(x, 146); g.stroke(); } for (let y = 40; y < 146; y += 26) { g.beginPath(); g.moveTo(24, y); g.lineTo(104, y); g.stroke(); } g.fillStyle = '#e9d7b8'; g.fillRect(6, 146, 116, 14); });
   const doors = [], wins = [], band = [], pots = [], leaves = [], awn = [], lamps = [];
-  const dye = ['#1c6f8f', '#2d8a6b', '#8a3b24', '#1c4f8f', '#b5762a'];
+  const dye = TH.dye;
   const runs = [], murals = [];
   for (const e of edge) if (!e.back) for (const n of [4, 3]) { // n wall cells in line, all at one floor height
     const row = Array.from({ length: n }, (_, k) => edge.find(q => q.dc === e.dc && q.dr === e.dr && q.y === e.y && q.c === e.c + (e.dc ? 0 : k) && q.r === e.r + (e.dr ? 0 : k)));
     if (row.every(Boolean)) { runs.push({ row, n, x: (row[0].x + row[n - 1].x) / 2, z: (row[0].z + row[n - 1].z) / 2 }); break; }
   }
-  const starts = [MAP.spawns.A[1], MAP.spawns.D[1], ...MAP.sites.map(q => q.center), { x: 33, z: 30 }];
+  const starts = [MAP.spawns.A[1], MAP.spawns.D[1], ...MAP.sites.map(q => q.center), MAP.middle];
   for (let i = 0; i < MURALS.length && runs.length; i++) { // first the places where people pass, then the emptiest spots
     const near = i < starts.length ? starts[i] : null, score = q => { const gap = Math.min(20, ...murals.map(o => Math.hypot(o.x - q.x, o.z - q.z))); return gap < 5 || q.row.some(e => e.art) ? -99 : (near ? -Math.hypot(near.x - q.x, near.z - q.z) : gap) + q.n * 1.5; };
     const best = runs.reduce((a, b) => score(b) > score(a) ? b : a); if (score(best) <= -99) break; best.row.forEach(e => { e.art = true; }); murals.push(best);
   }
   murals.forEach((q, i) => {
     const e = q.row[0], w = q.n * CELL - .7, c = document.createElement('canvas'), t = new THREE.CanvasTexture(c); c.width = 640; c.height = 380; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-    const draw = () => { paintMural(c.getContext('2d'), i); t.needsUpdate = true; }; draw(); onFont.push(draw);
+    const draw = () => { paintMural(c.getContext('2d'), (i + TH.first) % MURALS.length); t.needsUpdate = true; }; draw(); onFont.push(draw);
     const p = new THREE.Mesh(plane, lam({ map: t, transparent: true, depthWrite: false, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: .16 })); const h = Math.min(3.9, w * .594);
-    p.position.set(q.x - e.dc * .03, e.y + .35 + h / 2, q.z - e.dr * .03); p.rotation.y = e.a; p.scale.set(w, h, 1); p.receiveShadow = true; scene.add(p);
+    p.position.set(q.x - e.dc * .03, e.y + .35 + h / 2, q.z - e.dr * .03); p.rotation.y = e.a; p.scale.set(w, h, 1); p.receiveShadow = true; world.add(p);
   });
   for (const e of edge) {
     if (e.back || e.art) continue;
     const put = (d, y, s, o) => ({ p: [e.x - e.dc * d, e.y + y, e.z - e.dr * d], r: [0, e.a, 0], s, ...o }), block = hash(Math.floor(e.c / 3), Math.floor(e.r / 3), 2);
-    if (block < .5) band.push(put(.012, .55, [2, 1.1, 1], { c: block < .25 ? '#79b7cf' : '#e0a45e' }));
+    if (block < .5) band.push(put(.012, .55, [2, 1.1, 1], { c: TH.band[block < .25 ? 0 : 1] }));
     if (e.h < .16) doors.push(put(.03, 1.15, [1.25, 2.3, 1], { c: dye[Math.floor(e.h * 31)] }));
     else if (e.h < .5) wins.push(put(.03, 2.5 + (e.h > .33 ? 1.1 : 0), [.95, 1.2, 1], { c: e.h < .3 ? '#fff' : '#9fd3dc' }));
     else if (e.h < .58) { pots.push(put(.2, .22, [.38, .44, .38], { c: '#b5562f' })); for (let k = 0; k < 4; k++) leaves.push(put(.2 + (k % 2) * .07, .55 + k * .1, [.42 - k * .05, .3, .42], { c: k % 2 ? '#d8362a' : '#3f7d3a' })); }
     else if (e.h < .64) lamps.push(put(.2, 2.9, [.2, .34, .2], { c: '#ffd27a' }));
-    if (e.h > .3 && inSite(e.c, e.r) && e.c < 11) awn.push({ p: [e.x - e.dc * .6, e.y + 2.75, e.z - e.dr * .6], r: [.42, e.a, 0], s: [1.96, .05, 1.3], c: ['#e5482d', '#fff4e0', '#1f7a8c', '#ffc145'][Math.floor(e.h * 97) % 4] });
+    if (!desert && e.h > .3 && inSite(e.c, e.r) && e.c < 11) awn.push({ p: [e.x - e.dc * .6, e.y + 2.75, e.z - e.dr * .6], r: [.42, e.a, 0], s: [1.96, .05, 1.3], c: ['#e5482d', '#fff4e0', '#1f7a8c', '#ffc145'][Math.floor(e.h * 97) % 4] });
   }
   const flat = o => lam({ transparent: true, alphaTest: .4, ...o });
   inst(plane, flat({ map: doorT }), doors, { cast: false }); inst(plane, flat({ map: winT }), wins, { cast: false });
   inst(plane, lam({}), band, { cast: false }); inst(cyl, lam({}), pots); inst(ball, lam({}), leaves);
   inst(box, lam({}), awn); inst(box, new THREE.MeshBasicMaterial(), lamps, { cast: false });
 
+  const palm = (to, x, y, z, h) => { to.push([cyl, [x, y + h / 2, z], [0, 0, .04], [.36, h, .36], '#8a6a44']); for (let k = 0; k < 9; k++) { const a = k * .698 + x; to.push([box, [x + Math.cos(a) * 1.15, y + h + .05, z + Math.sin(a) * 1.15], [0, -a, -.28], [2.4, .06, .42], k % 2 ? '#3f7d3a' : '#5a9a48'], [box, [x + Math.cos(a) * 2.5, y + h - .62, z + Math.sin(a) * 2.5], [0, -a, -.85], [1.2, .05, .3], '#4e9147']); } for (let k = 0; k < 4; k++) to.push([ball, [x + Math.cos(k * 1.57) * .3, y + h - .35, z + Math.sin(k * 1.57) * .3], [0, 0, 0], [.34, .5, .34], '#b5621e']); };
+  // Site letters painted on the ground
+  for (const s of MAP.sites) {
+    const letter = (g) => { g.clearRect(0, 0, 256, 256); g.strokeStyle = g.fillStyle = '#e5482d'; g.lineWidth = 14; g.beginPath(); g.arc(128, 128, 114, 0, 7); g.stroke(); g.font = '400 150px Lalezar,sans-serif'; g.textAlign = 'center'; g.fillText(s.letter, 128, 180); }, t = tex(256, 256, letter); onFont.push(() => { letter(t.image.getContext('2d')); t.needsUpdate = true; });
+    const m = new THREE.Mesh(plane, flat({ map: t, polygonOffset: true, polygonOffsetFactor: -2 })); m.position.set(s.center.x, floorY(s.center.x, s.center.z) + .02, s.center.z); m.rotation.x = -Math.PI / 2; m.scale.setScalar(3.6); m.receiveShadow = true; world.add(m);
+  }
+
+  if (desert) desertTown(); else whiteTown();
+  drawBase();
+  renderer.shadowMap.needsUpdate = true;
+
+  function whiteTown() {
   // Cloth over the souk, washing lines over the alleys, parasols on the terrace
   const cloth = [], poles = [];
   for (let k = 0; k < 7; k++) cloth.push({ p: [6 + (k % 4) * 4.6, .8 + 3.7 + (k % 3) * .22, 19 + (k > 3 ? 7 : 1.5) + (k % 2) * 1.6], r: [.1 * (k % 2 ? 1 : -1), k * .4, .08], s: [4.2, .04, 3.1], c: ['#e5482d', '#ffc145', '#fff4e0', '#1f7a8c'][k % 4] });
@@ -366,25 +396,37 @@ const onFont = []; // pictures with words are drawn again once the lettering has
   }
   for (const [x, z] of [[50, 20], [61, 20], [55, 25.6]]) { poles.push({ p: [x, 3, z], s: [.07, 2.9, .07], c: '#eee' }); cloth.push({ p: [x, 4.4, z], r: [0, .4, 0], s: [2.6, .06, 2.6], c: '#e5482d' }, { p: [x, 4.5, z], r: [0, .4, 0], s: [1.3, .16, 1.3], c: '#fff4e0' }); }
   inst(box, lam({}), cloth); inst(box, lam({}), poles);
-  const water = new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ color: '#4fb8c9' })); water.position.set(34, 1.92, 30); water.rotation.x = -Math.PI / 2; water.scale.set(3.4, 3.4, 1); scene.add(water);
-
-  // Site letters painted on the ground
-  for (const s of MAP.sites) {
-    const letter = (g) => { g.clearRect(0, 0, 256, 256); g.strokeStyle = g.fillStyle = '#e5482d'; g.lineWidth = 14; g.beginPath(); g.arc(128, 128, 114, 0, 7); g.stroke(); g.font = '400 150px Lalezar,sans-serif'; g.textAlign = 'center'; g.fillText(s.letter, 128, 180); }, t = tex(256, 256, letter); onFont.push(() => { letter(t.image.getContext('2d')); t.needsUpdate = true; });
-    const m = new THREE.Mesh(plane, flat({ map: t, polygonOffset: true, polygonOffsetFactor: -2 })); m.position.set(s.center.x, floorY(s.center.x, s.center.z) + .02, s.center.z); m.rotation.x = -Math.PI / 2; m.scale.setScalar(3.6); m.receiveShadow = true; scene.add(m);
-  }
+  const water = new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ color: '#4fb8c9' })); water.position.set(34, 1.92, 30); water.rotation.x = -Math.PI / 2; water.scale.set(3.4, 3.4, 1); world.add(water);
 
   // Sea, headland, lighthouse, boats and the rest of the town
-  const sea = new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ color: '#2b93a8' })); sea.rotation.x = -Math.PI / 2; sea.scale.set(800, 420, 1); sea.position.set(34, -4, 268); scene.add(sea);
-  const land = new THREE.Mesh(box, lam({ color: '#c9a878' })); land.scale.set(400, 6, 220); land.position.set(34, -3.6, -46); scene.add(land);
+  const sea = new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ color: '#2b93a8' })); sea.rotation.x = -Math.PI / 2; sea.scale.set(800, 420, 1); sea.position.set(34, -4, 268); world.add(sea);
+  const land = new THREE.Mesh(box, lam({ color: '#c9a878' })); land.scale.set(400, 6, 220); land.position.set(34, -3.6, -46); world.add(land);
   const far = [[cyl, [78, 4, 92], [0, 0, 0], [5, 17, 5], '#fffaf0'], [cyl, [78, 9, 92], [0, 0, 0], [5.06, 3, 5.06], '#e5482d'], [cyl, [78, 13.6, 92], [0, 0, 0], [3, 2.6, 3], '#ffd27a'], [cone, [78, 15.9, 92], [0, 0, 0], [4, 2, 4], '#e5482d'], [box, [78, -3, 82], [0, 0, 0], [12, 4, 34], '#bfa37c']];
   for (let k = 0; k < 7; k++) { const x = -30 + k * 21, z = 90 + hash(k, 1) * 50; far.push([box, [x, -3.5, z], [0, k, 0], [2, 1, 6], k % 2 ? '#e5482d' : '#fffaf0'], [box, [x, -2.5, z], [0, k, 0], [1.4, 1.2, 1.8], '#1f7a8c']); }
   for (let k = 0; k < 130; k++) { const x = -70 + hash(k, 2) * 210, z = -75 + hash(k, 3) * 125, h = 5 + hash(k, 4) * 6; if (x > -3 && x < 71 && z > -3) continue; const y = z < 0 ? -z * .16 : 0; far.push([box, [x, y + h / 2 - 1, z], [0, 0, 0], [5 + hash(k, 5) * 5, h, 5 + hash(k, 6) * 5], paint[k % 6]]); }
   for (let k = 0; k < 9; k++) far.push([ball, [-120 + k * 40, -6, -150 - hash(k, 8) * 30], [0, 0, 0], [90, 60 + hash(k, 9) * 40, 60], '#8fa585']);
-  for (const [x, z] of [[1, 62], [24, 61.5], [46, 61.5], [69, 62], [71, 30], [-3, 24]]) { far.push([cyl, [x, 2.5, z], [0, 0, .05], [.4, 8, .4], '#8a6a44']); for (let k = 0; k < 8; k++) far.push([box, [x + Math.cos(k * .785) * 1.3, 6.4, z + Math.sin(k * .785) * 1.3], [0, -k * .785, -.35], [2.9, .07, .5], k % 2 ? '#3f7d3a' : '#4e9147']); }
+  for (const [x, z] of [[1, 62], [24, 61.5], [46, 61.5], [69, 62], [71, 30], [-3, 24]]) palm(far, x, -1.5, z, 8);
   far.push([cyl, [34, 2.1, 30], [0, 0, 0], [.5, 2.2, .5], '#fff4e0'], [cyl, [34, 3, 30], [0, 0, 0], [1.4, .16, 1.4], '#1f7a8c']);
-  const fm = new THREE.Mesh(merged(far), vcol); scene.add(fm);
-  renderer.shadowMap.needsUpdate = true;
+  const fm = new THREE.Mesh(merged(far), vcol); world.add(fm);
+  }
+  function desertTown() {
+    const near = [...clay], far = [], cloth = [], poles = [];
+    for (const [x, y, z, h] of palms) palm(near, x, y, z, h);
+    // palm trunks and reed mats over the covered passages: bands of sun and shade on the ground
+    for (const [c0, c1, r] of [[5, 12, 12], [21, 25, 16]]) for (let x = c0 * CELL + .5; x < (c1 + 1) * CELL; x += 1.3) { near.push([cyl, [x, 3.9, (r + 1) * CELL], [1.571, 0, 0], [.2, 4.2, .2], '#7a5a34']); if (Math.floor(x / 1.3) % 3) cloth.push({ p: [x + .6, 4.05, (r + 1) * CELL], s: [1.1, .05, 4], c: '#c9a05c' }); }
+    // carpets hung across the lanes
+    for (const [x, z, y] of [[6, 18, 0], [6, 42, 0], [18, 34, 0], [56, 42, 0], [56, 21, .8]]) { poles.push({ p: [x, y + 4.5, z], s: [4, .05, .05], c: '#5a3a1c' }); for (const k of [-1, 1]) { cloth.push({ p: [x + k * .95, y + 3.75, z], s: [1.5, 1.4, .05], c: k > 0 ? '#a8242c' : '#1c5f7a' }); for (let i = 0; i < 3; i++) cloth.push({ p: [x + k * .95, y + 3.3 + i * .45, z], s: [1.52, .1, .07], c: ['#ffc145', '#fff4e0', '#e07a3a'][i] }); } }
+    inst(box, lam({}), cloth); inst(box, lam({}), poles); inst(ball, lam({}), green);
+    const water = new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ color: '#3fa9b0' })); water.position.set(34, .52, 29); water.rotation.x = -Math.PI / 2; water.scale.set(7.5, 5.5, 1); world.add(water);
+    // pointed corners on the roofs, watch towers, then dunes and palms as far as one can see
+    for (const o of B) if (hash(o.p[0], o.p[2], 6) < .4) for (const [a, b] of [[-.75, -.75], [.75, .75], [-.75, .75], [.75, -.75]]) near.push([cone, [o.p[0] + a, o.p[1] + o.s[1] / 2 + .35, o.p[2] + b], [0, .785, 0], [.5, .8, .5], '#e0a86c']);
+    for (const [x, z] of [[-1, 17], [-1, 43], [66, 12], [66, 48], [34, -3]]) { far.push([cyl, [x, 5, z], [0, 0, 0], [5, 13, 5], '#cf8c50'], [cyl, [x, 11.6, z], [0, 0, 0], [5.6, 1, 5.6], '#e6b47c']); for (let k = 0; k < 8; k++) far.push([cone, [x + Math.cos(k * .785) * 2.4, 12.6, z + Math.sin(k * .785) * 2.4], [0, 0, 0], [.9, 1.3, .9], '#e6b47c']); }
+    for (let k = 0; k < 46; k++) { const x = -34 + hash(k, 2) * 136, z = -32 + hash(k, 3) * 124, h = 3 + hash(k, 4) * 4; if (x > -5 && x < 73 && z > -5 && z < 65) continue; far.push([box, [x, h / 2 - .6, z], [0, 0, 0], [5 + hash(k, 5) * 5, h, 5 + hash(k, 6) * 5], paint[k % 6]]); }
+    for (let k = 0; k < 34; k++) { const a = k * .37, d = 62 + hash(k, 7) * 30; palm(far, 34 + Math.cos(a) * d, -.6, 30 + Math.sin(a) * d, 6 + hash(k, 8) * 4); }
+    for (let k = 0; k < 40; k++) { const a = k * .157, d = 135 + hash(k, 9) * 110; far.push([ball, [34 + Math.cos(a) * d, -6, 30 + Math.sin(a) * d], [0, -a + hash(k, 11), 0], [60 + hash(k, 12) * 50, 26 + hash(k, 10) * 34, 90], ['#dd9450', '#e6a562', '#d08646'][k % 3]]); }
+    const land = new THREE.Mesh(plane, lam({ color: '#dd9f62' })); land.rotation.x = -Math.PI / 2; land.scale.set(800, 800, 1); land.position.set(34, -.62, 30); world.add(land);
+    const m = new THREE.Mesh(merged(near), vcol); m.castShadow = m.receiveShadow = true; world.add(m); world.add(new THREE.Mesh(merged(far), vcol));
+  }
 }
 
 /* ---------- People and weapons ---------- */
@@ -490,11 +532,11 @@ const shotSound = (gun, pos) => { const [v, f, l, b] = SHOT[gun]; hiss(pos, v, f
 /* ---------- Game state ---------- */
 let m = null, mode = 'menu', scoped = false, shake = 0, kick = 0, bob = 0, speed = 1, beep = 0, step = 0, hurtA = 0, hitA = 0, dirA = 0, dirFrom = null, my = 0, viewId = 0, eyeY = 2, lastGun = '', swapT = 0, msgT = 0, foeSeen = [], foeT = 0;
 const me = () => m.players[my], mine = p => p.team === me().team;
-const show = id => { for (const k of ['menu', 'room', 'shop', 'pause', 'load', 'done', 'cast']) $(k).hidden = k !== id; $('hud').hidden = mode === 'menu' || mode === 'room' || id === 'pause' || id === 'done'; };
+const show = id => { if (id === 'menu' && !m && worldId >= 0) ensureWorld(opt.map); for (const k of ['menu', 'room', 'shop', 'pause', 'load', 'done', 'cast']) $(k).hidden = k !== id; $('hud').hidden = mode === 'menu' || mode === 'room' || id === 'pause' || id === 'done'; };
 function say(big, small = '', t = 2.6) { $('msg').replaceChildren(); if (big) { const s = document.createElement('strong'); s.textContent = big; $('msg').append(s, small); } msgT = t; }
 function start(state) {
   endTraining();
-  my = 0; m = state || G.createMatch({ seed: (Math.random() * 1e9) | 0, difficulty: opt.level, side: opt.side, toWin: opt.len, faces: { 0: opt.face } });
+  my = 0; m = state || G.createMatch({ seed: (Math.random() * 1e9) | 0, difficulty: opt.level, side: opt.side, toWin: opt.len, map: opt.map, faces: { 0: opt.face } });
   mode = 'play'; viewId = 0; $('feed').replaceChildren(); clearInput(); resetPeople(); handle(); eyeY = floorY(me().x, me().z) + EYE;
   if (state) pause(); else if (m.phase === 'buy') openShop();
 }
@@ -543,7 +585,8 @@ function wear(b, f) { // put on a character: hair, outline and face, the mood st
   if (b.who === f || !headGeo[f]) return; b.who = f; b.head.geometry = headGeo[f]; b.rimOf.head.userData.own = headRim[f];
   const o = b.face.material, t = faceMat[f].map.clone(); t.offset.copy(o.map.offset); t.needsUpdate = true; o.map.dispose(); o.map = o.emissiveMap = t;
 }
-function resetPeople() { people.forEach((b, i) => { const p = m.players[i]; b.fall = p.hp > 0 ? 0 : 1; b.x = p.x; b.z = p.z; b.y = floorY(p.x, p.z); b.body.geometry = bodyGeo[p.team]; b.l.geometry = b.r.geometry = legGeo[p.team]; wear(b, p.face); }); for (let i = 0; i < HO; i++) holeM.setMatrixAt(i, none); holeM.instanceMatrix.needsUpdate = true; }
+function resetPeople() { ensureWorld(m.map); rim.color.set(THEMES[worldId].rim); // the outline of opponents must stand out from the walls
+  people.forEach((b, i) => { const p = m.players[i]; b.fall = p.hp > 0 ? 0 : 1; b.x = p.x; b.z = p.z; b.y = floorY(p.x, p.z); b.body.geometry = bodyGeo[p.team]; b.l.geometry = b.r.geometry = legGeo[p.team]; wear(b, p.face); }); for (let i = 0; i < HO; i++) holeM.setMatrixAt(i, none); holeM.instanceMatrix.needsUpdate = true; }
 function pause() { if (mode !== 'play' && mode !== 'end') return; if (mode === 'play') mode = 'pause'; document.exitPointerLock?.(); clearInput(); $('pT1').textContent = mode === 'end' ? (m.lastRound.winner === me().team ? 'ربحتو المباراة!' : 'خسرتو المباراة') : 'توقيف'; $('resume').textContent = mode === 'end' ? (net ? 'ارجع للروم' : 'عاود') : 'كمّل'; $('quit').textContent = net ? 'اخرج' : 'القائمة'; board(); show('pause'); }
 function board() {
   const t = document.createElement('table'), u = me().team, head = t.insertRow();
@@ -646,9 +689,10 @@ document.addEventListener('pointerlockchange', () => { if (!document.pointerLock
 
 /* ---------- Menus ---------- */
 const group = (id, key, fn) => { const bs = [...$(id).querySelectorAll('button[data-v]')], draw = () => bs.forEach(b => b.setAttribute('aria-pressed', b.dataset.v == opt[key])); bs.forEach(b => b.onclick = () => { opt[key] = typeof opt[key] === 'number' ? +b.dataset.v : b.dataset.v; save(); draw(); fn?.(); }); draw(); };
-const lens = () => { const h = net?.role === 'host', n = net?.room ? net.room.toWin : opt.len; put($('mLen'), 'الأول لـ ' + opt.len); put($('rLen'), 'الأول لـ ' + n); $('rLen').disabled = !!net && !h; };
+const lens = () => { const h = net?.role === 'host', n = net?.room ? net.room.toWin : opt.len; put($('mLen'), 'الأول لـ ' + opt.len); put($('rLen'), 'الأول لـ ' + n); $('rLen').disabled = $('rMap').disabled = !!net && !h; put($('rMap'), G.MAPS[net?.room ? net.room.map : opt.map].name); };
+$('rMap').onclick = () => { if (net?.role !== 'host') return; net.room.map = opt.map = 1 - net.room.map; save(); $('oMap').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v == opt.map)); castRoom(); };
 for (const k of ['mLen', 'rLen']) $(k).onclick = () => { opt.len = opt.len === 3 ? 5 : 3; save(); if (net?.role === 'host') { net.room.toWin = opt.len; castRoom(); } lens(); };
-group('oSide', 'side'); group('oLevel', 'level'); group('oAuto', 'auto'); group('oWay', 'way'); group('oSound', 'sound', () => { if (ac) master.gain.value = opt.sound ? .5 : 0; });
+group('oMap', 'map', () => ensureWorld(opt.map)); group('oSide', 'side'); group('oLevel', 'level'); group('oAuto', 'auto'); group('oWay', 'way'); group('oSound', 'sound', () => { if (ac) master.gain.value = opt.sound ? .5 : 0; });
 $('sens').value = opt.sens; $('sens').oninput = e => { opt.sens = +e.target.value; save(); };
 $('play').onclick = () => { audio(); if (matchMedia('(pointer:coarse)').matches) document.documentElement.requestFullscreen?.()?.then?.(() => screen.orientation?.lock?.('landscape'))?.catch?.(() => {}); start(); };
 const resume = () => { audio(); if (mode === 'end') { if (!net) return start(); mode = 'room'; m = null; my = viewId = 0; show('room'); return hall(); } mode = 'play'; show(null); };
@@ -666,7 +710,7 @@ function quitRoom(text = '') { if (net) { net.link?.say({ t: 'bye' }); const l =
 async function enter(code, create) {
   const name = $('rName').value.trim(); if (!name) { note('اكتب اسمك الأول'); $('rName').focus(); return; }
   opt.name = name.slice(0, 12); save(); wide(); note(create ? 'راه يصنع الروم…' : 'راه يدخل للروم…'); for (const b of ['rMake', 'rJoin']) $(b).disabled = true;
-  const n = net = { code, role: create ? 'host' : 'friend', room: create ? { ...Room.createRoom(myId, name, opt.face), toWin: opt.len } : null, last: {}, lastIn: {}, heard: clock(), born: clock(), way: null, shots: 0, k: 0, seen: 0, from: null, hold: 0, sendT: 0 };
+  const n = net = { code, role: create ? 'host' : 'friend', room: create ? { ...Room.createRoom(myId, name, opt.face), toWin: opt.len, map: opt.map } : null, last: {}, lastIn: {}, heard: clock(), born: clock(), way: null, shots: 0, k: 0, seen: 0, from: null, hold: 0, sendT: 0 };
   try {
     n.link = await openLink({ ...NET, code, id: myId, onLobby: d => net === n && lobby(d), onData: (f, d) => net === n && data(f, d), onWay: w => { if (net === n) { n.way = w; n.heard = clock(); hall(); } } });
     if (net !== n) return n.link.close();
@@ -718,11 +762,11 @@ function lobby(d) {
   if (r && r.host !== q.host && r.people.some(p => p.id === r.host) && clock() - net.heard < 4) return; // our host is fine, ignore others
   net.room = q; net.heard = clock(); net.link.setHost(q.host); names(); hall();
   if (d.t === 'start') {
-    my = q.people.find(p => p.id === myId).slot; const mm = G.createMatch({ seed: 1, difficulty: ['easy', 'hard'].includes(d.lv) ? d.lv : 'normal', toWin: q.toWin, humans: Object.fromEntries(q.people.filter(p => p.slot >= 0).map(p => [p.slot, p.name])) });
+    my = q.people.find(p => p.id === myId).slot; const mm = G.createMatch({ seed: 1, difficulty: ['easy', 'hard'].includes(d.lv) ? d.lv : 'normal', toWin: q.toWin, map: q.map, humans: Object.fromEntries(q.people.filter(p => p.slot >= 0).map(p => [p.slot, p.name])) });
     if (my < 0 || !Room.applySnapshot(mm, d.s)) return; for (const p of mm.players) if (p.bot) p.name = G.nameOf(p.face); mm.events.length = 0; net.shots = mm.players[my].seq; net.k = 0; net.from = null; play(mm);
   }
 }
-function begin() { if (net.role !== 'host' || net.room.started || !Room.canStart(net.room)) return; const mm = Room.startMatch(net.room, { seed: (Math.random() * 1e9) | 0, difficulty: opt.level, toWin: net.room.toWin }); my = net.room.people[0].id === myId ? net.room.people[0].slot : net.room.people.find(p => p.id === myId).slot; play(mm); net.link.say(startMsg()); }
+function begin() { if (net.role !== 'host' || net.room.started || !Room.canStart(net.room)) return; const mm = Room.startMatch(net.room, { seed: (Math.random() * 1e9) | 0, difficulty: opt.level, toWin: net.room.toWin, map: net.room.map }); my = net.room.people[0].id === myId ? net.room.people[0].slot : net.room.people.find(p => p.id === myId).slot; play(mm); net.link.say(startMsg()); }
 function play(mm) { endTraining(); m = mm; mode = 'play'; viewId = my; speed = 1; scoped = false; lastGun = ''; $('feed').replaceChildren(); clearInput(); resetPeople(); handle(); eyeY = floorY(me().x, me().z) + EYE; if (m.phase === 'buy') { say(...SIDE[me().team], 4); openShop(); } else show(null); }
 
 function data(from, d) {
@@ -768,6 +812,7 @@ const purchase = id => { const ok = G.buy(m, my, id); if (ok && net?.role === 'f
 
 function hall() { // the room screen
   const r = net?.room; if (!r || mode !== 'room') return;
+  if (!m) ensureWorld(r.map);
   $('rIn').hidden = true; $('rHall').hidden = false; put($('rShow'), net.code); lens();
   for (const [box, t] of [['rA', 'A'], ['rD', 'D']]) $(box).replaceChildren(...Array.from({ length: 4 }, (_, i) => { const p = r.people.filter(q => q.team === t)[i], d = document.createElement('div'); d.textContent = p ? p.name + (p.id === myId ? ' (أنت)' : '') : 'bot'; if (p) d.prepend(portrait(p.face, 0, t)); d.className = p ? p.ready ? 'ok' : '' : 'bot'; return d; }));
   const mine = r.people.find(p => p.id === myId); $('rReady').setAttribute('aria-pressed', !!mine?.ready); put($('rReady'), mine?.ready ? 'واجد، نستناو' : 'واجد');
@@ -845,7 +890,9 @@ function drawPeople(dt, now) {
   if (q.state === 'planted' && m.phase === 'live' && (beep -= dt) <= 0) { beep = Math.max(.12, q.timer / 32); tone(q, .9, 1250, 1250, .07, 'square'); }
 }
 const mapC = $('map').getContext('2d'), base = document.createElement('canvas'); base.width = 238; base.height = 210;
-{ const g = base.getContext('2d'); g.fillStyle = '#07323ccc'; g.fillRect(0, 0, 238, 210); for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const i = r * COLS + c; if (level[i] < 0) continue; g.fillStyle = boxH[i] ? '#8a7a60' : `hsl(38 ${20 + level[i] * 4}% ${62 + level[i] * 6}%)`; g.fillRect(c * 7, r * 7, 7, 7); } g.fillStyle = '#c23a20'; g.font = '700 36px sans-serif'; g.textAlign = 'center'; for (const s of MAP.sites) g.fillText(s.letter, s.center.x * 3.5, s.center.z * 3.5 + 13); }
+function drawBase() { const g = base.getContext('2d'); g.clearRect(0, 0, 238, 210); g.fillStyle = '#07323ccc'; g.fillRect(0, 0, 238, 210); for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const i = r * COLS + c; if (level[i] < 0) continue; g.fillStyle = boxH[i] ? '#8a7a60' : `hsl(38 ${20 + level[i] * 4}% ${62 + level[i] * 6}%)`; g.fillRect(c * 7, r * 7, 7, 7); } g.fillStyle = '#c23a20'; g.font = '700 36px sans-serif'; g.textAlign = 'center'; for (const s of MAP.sites) g.fillText(s.letter, s.center.x * 3.5, s.center.z * 3.5 + 13); }
+if (!G.isMap(opt.map)) opt.map = 0;
+buildWorld(opt.map);
 function drawMap() {
   mapC.clearRect(0, 0, 238, 210); mapC.drawImage(base, 0, 0);
   const dot = (x, z, c, r) => { mapC.fillStyle = c; mapC.beginPath(); mapC.arc(x * 3.5, z * 3.5, r, 0, 7); mapC.fill(); };
