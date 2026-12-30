@@ -6,7 +6,7 @@ import { createMatch, tick, botsThink, isWalkable, MAP } from '../core.js';
 }
 for (const difficulty of ['easy', 'normal', 'hard']) {
   const why = {}, win = { A: 0, D: 0 }; let rounds = 0, T = 0, plants = 0, bad = 0, stuck = 0, ms = 0;
-  for (let s = 1; s <= 25; s++) {
+  for (let s = 1; s <= (+process.argv[2] || 25); s++) {
     const m = createMatch({ seed: s * 7919, difficulty });
     m.players[0].bot = true;
     let t = 0; const t0 = performance.now();

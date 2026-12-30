@@ -4,7 +4,7 @@
 
 export const RULES = {
   buyTime: 8, roundTime: 100, plantTime: 3, bombTime: 35, defuseTime: 6, endTime: 5,
-  roundsToWin: 5, swapAfter: 4, blast: 15, speed: 5.3, radius: 0.36,
+  roundsToWin: 5, blast: 15, speed: 5.3, radius: 0.36,
   startMoney: 1500, winMoney: 3000, lossMoney: 1900, killMoney: 300, plantMoney: 500, maxMoney: 12000,
 };
 
@@ -20,9 +20,9 @@ export const ARMOR_PRICE = 700;
 const PART = { head: 3.4, body: 1, legs: .7 };
 
 export const DIFFICULTY = {
-  easy:   { react: .75, error: .075, turn: 3.5, settle: .5 },
-  normal: { react: .45, error: .048, turn: 5.5, settle: .9 },
-  hard:   { react: .26, error: .03,  turn: 8,   settle: 1.4 },
+  easy:   { react: .75, error: .075, turn: 3.5, settle: .5, hold: [.42, .75] },
+  normal: { react: .45, error: .048, turn: 5.5, settle: .9, hold: [.33, .62] },
+  hard:   { react: .26, error: .03,  turn: 8,   settle: 1.4, hold: [.18, .42] },
 };
 export const botReaction = level => DIFFICULTY[level].react;
 
@@ -148,9 +148,9 @@ const emit = (m, type, o) => m.events.push({ type, ...o });
 const NAMES = ['قرنفل', 'زيتون', 'تمرة', 'ياسمين', 'نعناع', 'رمانة', 'لوزة', 'فلفل'];
 
 const give = (p, id) => { const w = WEAPONS[id]; p.guns[id] = { mag: w.mag, reserve: w.reserve }; p.gun = id; p.reload = 0; };
-export function createMatch({ seed = 1, difficulty = 'normal', side = 'A', humans = { 0: 'أنت' } } = {}) {
+export function createMatch({ seed = 1, difficulty = 'normal', side = 'A', humans = { 0: 'أنت' }, toWin = RULES.roundsToWin } = {}) {
   const other = side === 'A' ? 'D' : 'A';
-  const m = { seed, difficulty, phase: 'buy', clock: 0, round: 0, score: { A: 0, D: 0 }, lastRound: null, bomb: null, events: [], plan: null, alert: null, players: [] };
+  const m = { seed, difficulty, toWin: toWin === 3 ? 3 : RULES.roundsToWin, phase: 'buy', clock: 0, round: 0, score: { A: 0, D: 0 }, lastRound: null, bomb: null, events: [], plan: null, alert: null, players: [] };
   for (let i = 0; i < 8; i++) m.players.push({
     id: i, name: humans[i] ?? NAMES[(i + 7) % 8], bot: !(i in humans), team: i < 4 ? side : other,
     money: RULES.startMoney, hp: 0, armor: 0, guns: {}, gun: 'pistol', kills: 0, deaths: 0,
@@ -180,7 +180,7 @@ function endRound(m, winner, why) {
   m.score[winner]++;
   m.lastRound = { winner, why };
   for (const p of m.players) { p.act = null; p.money = Math.min(RULES.maxMoney, p.money + (p.team === winner ? RULES.winMoney : RULES.lossMoney)); }
-  m.phase = m.score[winner] >= RULES.roundsToWin ? 'matchEnd' : 'roundEnd';
+  m.phase = m.score[winner] >= m.toWin ? 'matchEnd' : 'roundEnd';
   m.clock = RULES.endTime;
   emit(m, 'roundEnd', { winner, why });
 }
@@ -208,7 +208,7 @@ export function tick(m, dt) {
   m.clock -= dt;
   if (m.phase === 'buy') { if (m.clock <= 0) { m.phase = 'live'; m.clock = RULES.roundTime; emit(m, 'live', {}); } return; }
   if (m.phase === 'roundEnd') {
-    if (m.clock <= 0) { if (m.score.A + m.score.D === RULES.swapAfter) swapSides(m); newRound(m); }
+    if (m.clock <= 0) { if (m.score.A + m.score.D === m.toWin - 1) swapSides(m); newRound(m); }
     return;
   }
   if (m.phase !== 'live') return;
@@ -416,14 +416,14 @@ export function botsThink(m, dt) {
       const dx = foe.x - p.x, dz = foe.z - p.z, d = Math.hypot(dx, dz);
       if ((ai.wob = (ai.wob ?? 0) - dt) <= 0) { // new aiming error a few times per second
         ai.wob = .22;
-        const e = L.error * (1 + foe.moving * .5) / (1 + ai.seen * L.settle);
+        const e = L.error * (ai.set && p.team === 'D' ? L.hold[1] : 1) * (1 + foe.moving * .5) / (1 + ai.seen * L.settle);
         ai.ex = gauss(m) * e; ai.ey = gauss(m) * e * .7;
       }
       want = Math.atan2(-dx, -dz) + ai.ex;
       pitch = Math.atan2(floorY(foe.x, foe.z) + 1.25 - floorY(p.x, p.z) - EYE, d) + ai.ey;
       p.act = null;
       const w = WEAPONS[p.gun];
-      if (ai.seen > L.react * (ai.set ? .6 : 1) && // a bot already holding an angle reacts sooner
+      if (ai.seen > L.react * (!ai.set ? 1 : p.team === 'D' ? L.hold[0] : .6) && // a bot already holding an angle reacts sooner
          Math.abs(wrap(want - p.yaw)) < .12) {
         if ((ai.burst = (ai.burst ?? 0) - dt) < -.5 - Math.min(1.2, d * .03)) ai.burst = w.auto ? .35 + rnd(m) * .35 : .1;
         if (ai.burst > 0 || (!w.auto && ai.burst > -.05)) fire(m, p.id, { scoped: w.scope });

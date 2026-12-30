@@ -131,3 +131,13 @@ test('aim assist nudges, never snaps, and ignores far-off targets', () => {
   assert.ok(near > 0 && near < 0.05);
   assert.equal(far, 0);
 });
+
+// --- Match length
+test('a quick match ends at 3 and changes sides after 2 rounds', () => {
+  const m = createMatch({ seed: 1, toWin: 3 }), t0 = m.players[0].team;
+  for (let i = 0; i < 2; i++) { tick(m, RULES.buyTime + .01); killAll(m, i ? 'A' : 'D'); tick(m, RULES.endTime + .01); }
+  assert.notEqual(m.players[0].team, t0);
+  tick(m, RULES.buyTime + .01); m.score.A = 2; killAll(m, 'D');
+  assert.equal(m.phase, 'matchEnd');
+});
+test('any other length falls back to the normal one', () => assert.equal(createMatch({ seed: 1, toWin: 99 }).toWin, RULES.roundsToWin));

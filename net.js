@@ -15,7 +15,7 @@ const cleanName = n => String(n ?? '').replace(/[\u0000-\u001f\u200e\u200f\u202a
 
 /* ---------- Room ---------- */
 const count = (r, t) => r.people.filter(p => p.team === t).length;
-export const createRoom = (id, name) => ({ host: id, started: false, people: [{ id, name: cleanName(name), team: 'A', ready: false, slot: -1 }] });
+export const createRoom = (id, name) => ({ host: id, started: false, toWin: 5, people: [{ id, name: cleanName(name), team: 'A', ready: false, slot: -1 }] });
 export function join(r, id, name, m = null) {
   if (r.people.some(p => p.id === id)) return true;
   if (r.people.length >= 8) return false;
@@ -45,15 +45,15 @@ export function setTeam(r, id, t) {
 }
 export const canStart = r => r.people.length >= 2 && r.people.every(p => p.ready);
 export const nextHost = r => r.people[0]?.id ?? null; // people are kept in order of arrival
-export function startMatch(r, { seed, difficulty }) {
+export function startMatch(r, { seed, difficulty, toWin }) {
   const free = { A: 0, D: 4 }, humans = {};
   for (const p of r.people) { p.slot = free[p.team]++; humans[p.slot] = p.name; }
   r.started = true;
-  return createMatch({ seed, difficulty, side: 'A', humans });
+  return createMatch({ seed, difficulty, side: 'A', humans, toWin });
 }
 export function cleanRoom(r) { // a room that came over the network
   if (!r || !Array.isArray(r.people)) return null;
-  return { host: String(r.host), started: !!r.started, people: r.people.slice(0, 8).map(p => ({ id: String(p.id).slice(0, 24), name: cleanName(p.name), team: p.team === 'D' ? 'D' : 'A', ready: !!p.ready, slot: Number.isInteger(p.slot) && p.slot >= 0 && p.slot < 8 ? p.slot : -1 })) };
+  return { host: String(r.host), started: !!r.started, toWin: r.toWin === 3 ? 3 : 5, people: r.people.slice(0, 8).map(p => ({ id: String(p.id).slice(0, 24), name: cleanName(p.name), team: p.team === 'D' ? 'D' : 'A', ready: !!p.ready, slot: Number.isInteger(p.slot) && p.slot >= 0 && p.slot < 8 ? p.slot : -1 })) };
 }
 
 /* ---------- What the host accepts from a friend ---------- */
