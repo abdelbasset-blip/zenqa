@@ -1,11 +1,13 @@
 # زنقة (Zenqa)
 
-An original first-person mobile game that runs in the browser: 4 against 4 with bots, in an imaginary Algerian hillside quarter. Plant the bomb or defuse it, first to 5 rounds.
+An original first-person mobile game that runs in the browser: 4 against 4 with bots, in an imaginary Algerian hillside quarter. Plant the bomb or defuse it, first to 5 rounds. Play alone, or with up to 8 friends in a room with a link or a 5-character code.
 
 Its name, map, weapons and characters are its own.
 
 - `index.html`: Three.js picture, touch controls, screens, sound
 - `core.js`: rules, map and bots (no dependencies)
-- Tests: `node --test tests/core.test.mjs`, bot matches: `node tests/sim.mjs`
+- `net.js`: room rules (code, teams, what the host accepts, snapshots)
+- `link.js`: connects the phones, directly (WebRTC) or through Supabase Realtime. Nothing is stored
+- Tests: `node --test tests/core.test.mjs tests/net.test.mjs`, bot matches: `node tests/sim.mjs`
 
 Play: https://abdelbasset-blip.github.io/zenqa/

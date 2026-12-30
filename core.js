@@ -145,14 +145,14 @@ const rnd = m => { m.seed = (m.seed + 0x6D2B79F5) | 0; let t = Math.imul(m.seed 
 const gauss = m => (rnd(m) + rnd(m) + rnd(m) - 1.5) * 1.15;
 const pick = (m, a) => a[Math.floor(rnd(m) * a.length)];
 const emit = (m, type, o) => m.events.push({ type, ...o });
-const NAMES = ['قرنفل', 'زيتون', 'تمرة', 'ياسمين', 'نعناع', 'رمانة', 'لوزة'];
+const NAMES = ['قرنفل', 'زيتون', 'تمرة', 'ياسمين', 'نعناع', 'رمانة', 'لوزة', 'فلفل'];
 
 const give = (p, id) => { const w = WEAPONS[id]; p.guns[id] = { mag: w.mag, reserve: w.reserve }; p.gun = id; p.reload = 0; };
-export function createMatch({ seed = 1, difficulty = 'normal', side = 'A' } = {}) {
+export function createMatch({ seed = 1, difficulty = 'normal', side = 'A', humans = { 0: 'أنت' } } = {}) {
   const other = side === 'A' ? 'D' : 'A';
   const m = { seed, difficulty, phase: 'buy', clock: 0, round: 0, score: { A: 0, D: 0 }, lastRound: null, bomb: null, events: [], plan: null, alert: null, players: [] };
   for (let i = 0; i < 8; i++) m.players.push({
-    id: i, name: i ? NAMES[i - 1] : 'أنت', bot: i > 0, team: i < 4 ? side : other,
+    id: i, name: humans[i] ?? NAMES[(i + 7) % 8], bot: !(i in humans), team: i < 4 ? side : other,
     money: RULES.startMoney, hp: 0, armor: 0, guns: {}, gun: 'pistol', kills: 0, deaths: 0,
     x: 0, z: 0, yaw: 0, pitch: 0, cool: 0, bloom: 0, reload: 0, moving: 0, hasBomb: false, act: null, ai: {},
   });
@@ -318,21 +318,22 @@ export function castPlayers(m, team, o, d, max) {
 }
 export const dirOf = (yaw, pitch) => ({ x: -Math.sin(yaw) * Math.cos(pitch), y: Math.sin(pitch), z: -Math.cos(yaw) * Math.cos(pitch) });
 
-export function fire(m, id, { scoped = false } = {}) {
+export function fire(m, id, { scoped = false, dry = false } = {}) {
   const p = m.players[id], w = WEAPONS[p.gun], g = p.guns[p.gun];
   if (m.phase !== 'live' || p.hp <= 0 || p.cool > 0 || p.reload || p.act) return false;
   if (!g.mag) { if (!reload(m, id)) { p.cool = .4; emit(m, 'empty', { id }); if (!g.reserve) switchGun(m, id); } return false; }
   g.mag--; p.cool = w.rate;
   const sp = (scoped && w.scope ? .0015 : w.spread * (scoped ? .6 : 1)) + p.bloom + p.moving * .018, o = { x: p.x, y: floorY(p.x, p.z) + EYE, z: p.z }, rays = [];
-  const hits = {};
+  const hits = {}, parts = [];
   for (let i = 0; i < w.pellets; i++) {
     const d = dirOf(p.yaw + gauss(m) * sp, p.pitch + gauss(m) * sp);
     const wall = castWorld(o, d, 90), hit = castPlayers(m, p.team, o, d, wall.t), t = hit ? hit.t : wall.t;
     rays.push({ x: o.x + d.x * t, y: o.y + d.y * t, z: o.z + d.z * t, n: hit ? null : wall.n, hit: hit?.id ?? null });
-    if (hit) { const h = (hits[hit.id] ??= { dmg: 0, head: false }); h.dmg += damageFor(p.gun, hit.part, t); h.head ||= hit.part === 'head'; }
+    if (hit) { parts.push([hit.id, hit.part, t]); const h = (hits[hit.id] ??= { dmg: 0, head: false }); h.dmg += damageFor(p.gun, hit.part, t); h.head ||= hit.part === 'head'; }
   }
   p.bloom = Math.min(.07, p.bloom + w.bloom);
   emit(m, 'shot', { id, gun: p.gun, rays });
+  if (dry) return { rays, parts }; // a friend's phone only shows the shot, the host decides
   for (const k in hits) { if (applyHit(m, +k, hits[k].dmg, id)) emit(m, 'hit', { by: id, id: +k, head: hits[k].head, dead: m.players[k].hp <= 0 }); }
   for (const q of m.players) if (q.bot && q.hp > 0 && q.team !== p.team && !q.ai.target && Math.hypot(q.x - p.x, q.z - p.z) < 20) q.ai.look = Math.atan2(q.x - p.x, q.z - p.z);
   return true;

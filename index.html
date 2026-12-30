@@ -119,7 +119,33 @@ tr.me td:nth-child(-n+3){color:var(--sun);font-weight:800}
   <p>أربعة ضد أربعة في حومة فوق المرسى. ازرع القنبلة ولا فكّكها، والأول للـ 5 rounds يربح.</p>
   <div class="row" id="oSide"><span>تبدا</span><button data-v="A">مهاجم</button><button data-v="D">مدافع</button></div>
   <div class="row" id="oLevel"><span>المستوى</span><button data-v="easy">ساهل</button><button data-v="normal">متوسط</button><button data-v="hard">صعيب</button></div>
-  <button class="go" id="play">العب</button>
+  <button class="go" id="play">العب ضد الـ bots</button>
+  <button class="go alt" id="friends">العب مع أصحابك</button>
+</div></div>
+<style>
+.go.alt{background:var(--sun);color:#2b1a00;margin-top:8px}
+input[type=text]{flex:1;min-height:48px;border-radius:9px;border:2px solid #fff8e855;background:#fff8e81a;color:inherit;font:700 18px/1 Tajawal,system-ui;padding:0 12px;user-select:text;-webkit-user-select:text}
+#rCode{direction:ltr;text-align:center;letter-spacing:5px;text-transform:uppercase}
+#rIn .go,#rHall .go{min-height:48px;font-size:21px}#rIn .row .go{flex:0 0 38%;width:auto}#rNote{min-height:1.4em;margin:0 0 8px;color:var(--sun);font-weight:700;overflow-wrap:anywhere}
+#rShow{font:400 40px/1 Lalezar,Tajawal;letter-spacing:6px;direction:ltr;user-select:text;-webkit-user-select:text}
+#room .hd .go{width:auto;padding-inline:18px;background:var(--sun);color:#2b1a00}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}.teams b{font:400 19px/1.2 Lalezar,Tajawal}
+.teams div div{padding:4px 10px;border-radius:7px;background:#fff8e81a;margin-top:4px;font-weight:700;border-inline-start:0}.teams .bot{opacity:.45;font-weight:500}.teams .ok{background:var(--blue)}.teams .ok::after{content:"واجد";float:left;font-size:13px}
+#rReady[aria-pressed=true]{background:var(--sea)}
+</style>
+<div class="panel box" id="room" hidden><div class="in">
+  <div id="rIn">
+    <div class="hd"><h2>العب مع أصحابك</h2><button id="rBack">رجوع</button></div>
+    <div class="row"><span>اسمك</span><input type="text" id="rName" maxlength="12" autocomplete="nickname" enterkeyhint="done" aria-label="اسمك"></div>
+    <div class="row"><span>عندك code</span><input type="text" id="rCode" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="code الروم"><button class="go" id="rJoin">ادخل</button></div>
+    <button class="go alt" id="rMake">اصنع روم جديدة</button>
+  </div>
+  <div id="rHall" hidden>
+    <div class="hd"><span id="rShow"></span><button class="go" id="rShare">ابعث الرابط</button></div>
+    <div class="teams"><div><b>المهاجمين</b><div id="rA" style="padding:0;background:none"></div></div><div><b>المدافعين</b><div id="rD" style="padding:0;background:none"></div></div></div>
+    <div class="row"><button class="go" id="rReady" style="flex:2">واجد</button><button id="rSwap">بدّل الفريق</button><button id="rQuit">اخرج</button></div>
+  </div>
+  <p id="rNote" role="status"></p>
 </div></div>
 <div class="panel box" id="shop" hidden><div class="in">
   <div class="hd"><h2>الحانوت <span id="cash"></span></h2><button id="shopX">واجد (<span id="shopT">8</span>)</button></div>
@@ -141,6 +167,8 @@ addEventListener('error', e => { const t = document.getElementById('loadT'); if 
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
 import * as G from './core.js';
+import * as Room from './net.js';
+import { openLink } from './link.js';
 const { RULES, WEAPONS, MAP, EYE, floorY } = G, { CELL, COLS, ROWS, STEP, level, boxH } = MAP;
 const $ = id => document.getElementById(id), stage = $('stage');
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -158,6 +186,7 @@ const gunScene = new THREE.Scene(), gunCam = new THREE.PerspectiveCamera(56, 2, 
 cam.rotation.order = 'YXZ';
 let W = 0, H = 0, turned = false, ratio = Math.min(devicePixelRatio || 1, 1.6);
 function resize() {
+  if (W && document.activeElement?.type === 'text') return; // the keyboard is open
   const w = innerWidth, h = innerHeight;
   turned = h > w && matchMedia('(pointer:coarse)').matches;
   W = turned ? h : w; H = turned ? w : h;
@@ -389,22 +418,22 @@ const SHOT = { pistol: [.6, 3200, .14, 190], smg: [.45, 4200, .09, 230], shotgun
 const shotSound = (gun, pos) => { const [v, f, l, b] = SHOT[gun]; hiss(pos, v, f, l); tone(pos, v * .8, b, 45, l, 'triangle'); };
 
 /* ---------- Game state ---------- */
-let m = null, mode = 'menu', scoped = false, shake = 0, kick = 0, bob = 0, speed = 1, beep = 0, step = 0, hurtA = 0, hitA = 0, dirA = 0, dirFrom = null, viewId = 0, eyeY = 2, lastGun = '', swapT = 0, msgT = 0, foeSeen = [], foeT = 0;
-const me = () => m.players[0], mine = p => p.team === me().team;
-const show = id => { for (const k of ['menu', 'shop', 'pause', 'load']) $(k).hidden = k !== id; $('hud').hidden = mode === 'menu' || id === 'pause'; };
+let m = null, mode = 'menu', scoped = false, shake = 0, kick = 0, bob = 0, speed = 1, beep = 0, step = 0, hurtA = 0, hitA = 0, dirA = 0, dirFrom = null, my = 0, viewId = 0, eyeY = 2, lastGun = '', swapT = 0, msgT = 0, foeSeen = [], foeT = 0;
+const me = () => m.players[my], mine = p => p.team === me().team;
+const show = id => { for (const k of ['menu', 'room', 'shop', 'pause', 'load']) $(k).hidden = k !== id; $('hud').hidden = mode === 'menu' || mode === 'room' || id === 'pause'; };
 function say(big, small = '', t = 2.6) { $('msg').replaceChildren(); if (big) { const s = document.createElement('strong'); s.textContent = big; $('msg').append(s, small); } msgT = t; }
 function start(state) {
-  m = state || G.createMatch({ seed: (Math.random() * 1e9) | 0, difficulty: opt.level, side: opt.side });
+  my = 0; m = state || G.createMatch({ seed: (Math.random() * 1e9) | 0, difficulty: opt.level, side: opt.side });
   mode = 'play'; viewId = 0; $('feed').replaceChildren(); clearInput(); resetPeople(); handle(); eyeY = floorY(me().x, me().z) + EYE;
   if (state) pause(); else if (m.phase === 'buy') openShop();
 }
 function resetPeople() { people.forEach((b, i) => { const p = m.players[i]; b.fall = p.hp > 0 ? 0 : 1; b.x = p.x; b.z = p.z; b.y = floorY(p.x, p.z); b.body.geometry = bodyGeo[p.team]; b.l.geometry = b.r.geometry = legGeo[p.team]; }); for (let i = 0; i < HO; i++) holeM.setMatrixAt(i, none); holeM.instanceMatrix.needsUpdate = true; }
-function pause() { if (mode !== 'play' && mode !== 'end') return; if (mode === 'play') mode = 'pause'; document.exitPointerLock?.(); clearInput(); $('pT1').textContent = mode === 'end' ? (m.lastRound.winner === me().team ? 'ربحتو المباراة!' : 'خسرتو المباراة') : 'توقيف'; $('resume').textContent = mode === 'end' ? 'عاود' : 'كمّل'; board(); show('pause'); }
+function pause() { if (mode !== 'play' && mode !== 'end') return; if (mode === 'play') mode = 'pause'; document.exitPointerLock?.(); clearInput(); $('pT1').textContent = mode === 'end' ? (m.lastRound.winner === me().team ? 'ربحتو المباراة!' : 'خسرتو المباراة') : 'توقيف'; $('resume').textContent = mode === 'end' ? (net ? 'ارجع للروم' : 'عاود') : 'كمّل'; $('quit').textContent = net ? 'اخرج' : 'القائمة'; board(); show('pause'); }
 function board() {
   const t = document.createElement('table'), u = me().team, head = t.insertRow();
   for (const h of ['فريقك ' + m.score[u], 'قتل', 'مات', 'الخصم ' + m.score[u === 'A' ? 'D' : 'A'], 'قتل', 'مات']) { const c = document.createElement('th'); c.textContent = h; head.append(c); }
   const a = m.players.filter(mine).sort((x, y) => y.kills - x.kills), b = m.players.filter(p => !mine(p)).sort((x, y) => y.kills - x.kills);
-  a.forEach((p, i) => { const r = t.insertRow(); if (!p.id) r.className = 'me'; for (const v of [p.name, p.kills, p.deaths, b[i].name, b[i].kills, b[i].deaths]) r.insertCell().textContent = v; });
+  a.forEach((p, i) => { const r = t.insertRow(); if (p.id === my) r.className = 'me'; for (const v of [p.name, p.kills, p.deaths, b[i].name, b[i].kills, b[i].deaths]) r.insertCell().textContent = v; });
   $('table').replaceChildren(t);
 }
 const SIDE = { A: ['أنتم المهاجمين', 'ازرعو القنبلة في A ولا B'], D: ['أنتم المدافعين', 'ما تخلوهمش يزرعو القنبلة'] };
@@ -426,17 +455,17 @@ function handle() {
         else if (r.hit != null) burst(r.x, r.y, r.z, 3, '#ffc145', 1.8, .04);
       }
       holeM.instanceMatrix.needsUpdate = true; shotSound(e.gun, own ? null : p);
-      if (own) { kick = Math.min(1.6, kick + { pistol: .5, smg: .3, shotgun: 1.3, rifle: .45, sniper: 1.5 }[e.gun]); if (!e.id) { p.pitch = Math.min(1.4, p.pitch + { pistol: .008, smg: .0045, shotgun: .03, rifle: .0075, sniper: .04 }[e.gun]); p.yaw += (Math.random() - .5) * .006; } }
-    } else if (e.type === 'hit' && e.by === 0) { hitA = 1; $('hitm').style.filter = e.dead ? 'hue-rotate(0) drop-shadow(0 0 3px #e5482d) brightness(1.2)' : ''; tone(null, .35, e.head ? 1500 : 900, e.dead ? 400 : 700, .09, 'square'); }
-    else if (e.type === 'hurt' && e.id === 0) { hurtA = Math.min(1, hurtA + .25 + e.dmg / 90); if (e.by != null) { dirFrom = e.by; dirA = 1; } hiss(null, .5, 700, .12); }
-    else if (e.type === 'death') { feed(e); hiss(p, .5, 500, .25); if (!e.id) { scoped = false; clearInput(); shake = .5; } }
+      if (own) { kick = Math.min(1.6, kick + { pistol: .5, smg: .3, shotgun: 1.3, rifle: .45, sniper: 1.5 }[e.gun]); if (e.id === my) { p.pitch = Math.min(1.4, p.pitch + { pistol: .008, smg: .0045, shotgun: .03, rifle: .0075, sniper: .04 }[e.gun]); p.yaw += (Math.random() - .5) * .006; } }
+    } else if (e.type === 'hit' && e.by === my) { hitA = 1; $('hitm').style.filter = e.dead ? 'hue-rotate(0) drop-shadow(0 0 3px #e5482d) brightness(1.2)' : ''; tone(null, .35, e.head ? 1500 : 900, e.dead ? 400 : 700, .09, 'square'); }
+    else if (e.type === 'hurt' && e.id === my) { hurtA = Math.min(1, hurtA + .25 + e.dmg / 90); if (e.by != null) { dirFrom = e.by; dirA = 1; } hiss(null, .5, 700, .12); }
+    else if (e.type === 'death') { feed(e); hiss(p, .5, 500, .25); if (e.id === my) { scoped = false; clearInput(); shake = .5; } }
     else if (e.type === 'reload') { hiss(p, .25, 2600, .05, 'bandpass', 3); setTimeout(() => hiss(p, .3, 1800, .07, 'bandpass', 3), WEAPONS[p.gun].reload * 650); }
-    else if (e.type === 'empty' && !e.id) tone(null, .2, 1800, 900, .03, 'square');
-    else if (e.type === 'round') { resetPeople(); viewId = 0; speed = 1; scoped = false; lastGun = ''; say(...SIDE[me().team], RULES.buyTime); eyeY = floorY(me().x, me().z) + EYE; if (mode === 'play') openShop(); }
+    else if (e.type === 'empty' && e.id === my) tone(null, .2, 1800, 900, .03, 'square');
+    else if (e.type === 'round') { resetPeople(); viewId = my; speed = 1; scoped = false; lastGun = ''; say(...SIDE[me().team], RULES.buyTime); eyeY = floorY(me().x, me().z) + EYE; if (mode === 'play') openShop(); }
     else if (e.type === 'live') { if (!$('shop').hidden) show(null); say(me().hasBomb ? 'القنبلة عندك' : 'هيا!', me().hasBomb ? 'أدّيها لـ A ولا B' : me().team === 'A' ? 'الفريق رايح لـ ' + MAP.sites[m.plan.site].letter : ''); tone(null, .3, 520, 780, .2, 'triangle'); }
     else if (e.type === 'swap') say('تبديل الفرق');
     else if (e.type === 'dropped') say('القنبلة طاحت', '', 1.6);
-    else if (e.type === 'pickup' && !e.id) say('القنبلة عندك', 'أدّيها لـ A ولا B', 1.8);
+    else if (e.type === 'pickup' && e.id === my) say('القنبلة عندك', 'أدّيها لـ A ولا B', 1.8);
     else if (e.type === 'act') tone(p, .35, 700, 1200, .1, 'square');
     else if (e.type === 'planted') { beep = 0; say('القنبلة مزروعة في ' + MAP.sites[e.site].letter, me().team === 'A' ? 'احموها حتى تتفرقع' : 'فككوها قبل 35 ثانية'); tone(null, .4, 440, 880, .35, 'square'); }
     else if (e.type === 'explode') { blastT = 0; blast.position.set(e.x, floorY(e.x, e.z) + 1, e.z); shake = calm ? 0 : 1.6; hiss(e, 5, 1400, 1.6); tone(e, 5, 120, 28, 1.3); burst(e.x, 2, e.z, 60, '#5a4a3a', 9, .2); }
@@ -453,7 +482,7 @@ function openShop() {
     const w = WEAPONS[id] || { name: 'جيلي', kind: 'واقي الصدر', price: G.ARMOR_PRICE }, own = id === 'armor' ? p.armor >= 100 : !!p.guns[id], b = document.createElement('button');
     b.id = 'buy-' + id; b.className = own ? 'own' : ''; b.disabled = own || p.money < w.price;
     for (const [t, x] of [['b', w.name], ['small', w.kind], ['small', own ? 'عندك' : w.price + ' دج']]) { const n = document.createElement(t); n.textContent = x; b.append(n); }
-    b.onclick = () => { if (G.buy(m, 0, id)) { tone(null, .3, 900, 1400, .1, 'triangle'); openShop(); } }; $('guns').append(b);
+    b.onclick = () => { if (purchase(id)) { tone(null, .3, 900, 1400, .1, 'triangle'); openShop(); } }; $('guns').append(b);
   }
   show('shop');
 }
@@ -461,7 +490,7 @@ $('shopX').onclick = () => show(null);
 
 /* ---------- Input ---------- */
 const keys = {}, look = { id: null, x: 0, y: 0 }, stick = { id: null, x0: 0, y0: 0, x: 0, y: 0 }; let pull = [0, 0], firing = false, trigger = false, actHeld = false, fireId = null;
-function clearInput() { for (const k in keys) keys[k] = 0; stick.id = look.id = fireId = null; stick.x = stick.y = 0; firing = trigger = actHeld = false; $('base').hidden = $('nub').hidden = true; if (m) G.stopAction(m, 0); }
+function clearInput() { for (const k in keys) keys[k] = 0; stick.id = look.id = fireId = null; stick.x = stick.y = 0; firing = trigger = actHeld = false; $('base').hidden = $('nub').hidden = true; if (m?.players[my]) G.stopAction(m, my); }
 const turn = (dx, dy, k = 1) => { const p = me(); if (p.hp <= 0) return; const fast = k === 1 ? 1 + Math.min(.9, Math.hypot(dx, dy) / 26) : 1, s = .0072 * opt.sens * k * fast * (scoped ? (WEAPONS[p.gun].scope ? .3 : .6) : 1); pull = [-dx, -dy]; p.yaw = G.wrap(p.yaw - dx * s); p.pitch = Math.max(-1.3, Math.min(1.3, p.pitch - dy * s * .85)); };
 const playing = () => mode === 'play' && $('shop').hidden;
 $('view').addEventListener('pointerdown', e => {
@@ -488,12 +517,12 @@ addEventListener('pointerup', up); addEventListener('pointercancel', up);
 const press = (id, fn) => $(id).addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (m) fn(e); });
 for (const id of ['bFire', 'bFire2']) press(id, e => { if (!playing()) return; $(id).releasePointerCapture?.(e.pointerId); fireId = e.pointerId; if (look.id === null) [look.x, look.y] = toStage(e); else look.id = null, [look.x, look.y] = toStage(e); firing = trigger = true; });
 const aimDown = () => { if (me().hp > 0 && !me().reload) scoped = !scoped; };
-press('bReload', () => { scoped = false; G.reload(m, 0); }); press('bGun', () => { scoped = false; G.switchGun(m, 0); }); press('bScope', aimDown);
+press('bReload', () => { scoped = false; G.reload(m, my); }); press('bGun', () => { scoped = false; G.switchGun(m, my); }); press('bScope', aimDown);
 press('bAct', () => { actHeld = true; }); for (const t of ['pointerup', 'pointercancel', 'pointerleave']) $('bAct').addEventListener(t, () => { actHeld = false; });
 press('bPause', pause); press('bBuy', openShop); press('bFast', () => { speed = speed === 1 ? 3 : 1; });
-addEventListener('keydown', e => { if (e.repeat || !m || mode === 'menu') return; keys[e.code] = 1; if (e.code === 'Escape' || e.code === 'KeyP') mode === 'pause' ? resume() : pause(); if (!playing()) return; if (e.code === 'KeyR') G.reload(m, 0); if (e.code === 'KeyQ') { scoped = false; G.switchGun(m, 0); } if (e.code === 'KeyB') openShop(); });
+addEventListener('keydown', e => { if (e.repeat || !m || mode === 'menu' || mode === 'room') return; keys[e.code] = 1; if (e.code === 'Escape' || e.code === 'KeyP') mode === 'pause' ? resume() : pause(); if (!playing()) return; if (e.code === 'KeyR') G.reload(m, my); if (e.code === 'KeyQ') { scoped = false; G.switchGun(m, my); } if (e.code === 'KeyB') openShop(); });
 addEventListener('keyup', e => { keys[e.code] = 0; }); addEventListener('contextmenu', e => e.preventDefault());
-document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') pause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play' && !net) pause(); });
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) firing = false; });
 
 /* ---------- Menus ---------- */
@@ -501,15 +530,149 @@ const group = (id, key, fn) => { const bs = [...$(id).querySelectorAll('button')
 group('oSide', 'side'); group('oLevel', 'level'); group('oAuto', 'auto'); group('oSound', 'sound', () => { if (ac) master.gain.value = opt.sound ? .5 : 0; });
 $('sens').value = opt.sens; $('sens').oninput = e => { opt.sens = +e.target.value; save(); };
 $('play').onclick = () => { audio(); if (matchMedia('(pointer:coarse)').matches) document.documentElement.requestFullscreen?.()?.then?.(() => screen.orientation?.lock?.('landscape'))?.catch?.(() => {}); start(); };
-const resume = () => { audio(); if (mode === 'end') return start(); mode = 'play'; show(null); };
-$('resume').onclick = resume; $('quit').onclick = () => { mode = 'menu'; m = null; show('menu'); };
+const resume = () => { audio(); if (mode === 'end') { if (!net) return start(); mode = 'room'; m = null; my = viewId = 0; show('room'); return hall(); } mode = 'play'; show(null); };
+$('resume').onclick = resume; $('quit').onclick = () => { if (net) return quitRoom(); mode = 'menu'; m = null; show('menu'); };
+
+/* ---------- Playing with friends. The host's phone runs the match, see net.js and link.js ---------- */
+const NET = { url: 'https://gebtedcqlqusrrbttbho.supabase.co', key: 'sb_publishable_kAaM4Kp2BOVWUWXVAGtd7w_yXJDbHOC' }; // public key, made to be seen
+let net = null;
+const clock = () => performance.now() / 1000;
+const myId = (() => { let v; try { v = sessionStorage.getItem('zenqa-id'); } catch {} v ||= Array.from(crypto.getRandomValues(new Uint32Array(3)), x => x.toString(36)).join('').slice(0, 16); try { sessionStorage.setItem('zenqa-id', v); } catch {} return v; })();
+const note = t => put($('rNote'), t), wide = () => { audio(); if (matchMedia('(pointer:coarse)').matches) document.documentElement.requestFullscreen?.()?.then?.(() => screen.orientation?.lock?.('landscape'))?.catch?.(() => {}); };
+function openRoom(code = '') { mode = 'room'; m = null; $('rName').value = opt.name || ''; if (code) $('rCode').value = code; $('rIn').hidden = false; $('rHall').hidden = true; note(code ? 'صاحبك يستنى فيك: اكتب اسمك وادخل' : ''); show('room'); }
+function quitRoom(text = '') { if (net) { net.link?.say({ t: 'bye' }); const l = net.link; setTimeout(() => l?.close(), 400); clearInterval(net.timer); net = null; } my = viewId = 0; try { history.replaceState(null, '', location.pathname); } catch {} openRoom(); $('rCode').value = ''; note(text); }
+
+async function enter(code, create) {
+  const name = $('rName').value.trim(); if (!name) { note('اكتب اسمك الأول'); $('rName').focus(); return; }
+  opt.name = name.slice(0, 12); save(); wide(); note(create ? 'راه يصنع الروم…' : 'راه يدخل للروم…'); for (const b of ['rMake', 'rJoin']) $(b).disabled = true;
+  const n = net = { code, role: create ? 'host' : 'friend', room: create ? Room.createRoom(myId, name) : null, last: {}, lastIn: {}, heard: clock(), born: clock(), way: null, shots: 0, k: 0, seen: 0, from: null, hold: 0, sendT: 0 };
+  try {
+    n.link = await openLink({ ...NET, code, id: myId, onLobby: d => net === n && lobby(d), onData: (f, d) => net === n && data(f, d), onWay: w => { if (net === n) { n.way = w; n.heard = clock(); hall(); } } });
+    if (net !== n) return n.link.close();
+    if (create) { n.link.setHost(myId); hall(); } else hello();
+    n.timer = setInterval(() => net === n && pulse(), 1000);
+  } catch { if (net === n) { net = null; note('ما قدرناش نتصلو. شوف الـ connexion وعاود.'); } }
+  for (const b of ['rMake', 'rJoin']) $(b).disabled = false;
+}
+const hello = () => net.link.say({ t: 'hello', name: opt.name });
+const castRoom = () => { net.link.say({ t: 'room', room: net.room }); hall(); };
+const names = () => { if (m) for (const p of net.room.people) if (m.players[p.slot]) m.players[p.slot].name = p.name; };
+const startMsg = () => ({ t: 'start', room: net.room, lv: m.difficulty, s: Room.snapshot(m) });
+
+function pulse() { // once a second
+  const now = clock(); net.beat = (net.beat || 0) + 1;
+  if (net.role === 'host') {
+    for (const p of [...net.room.people]) if (p.id !== myId && now - (net.last[p.id] ??= now) > 12) away(p.id);
+    if (net.beat % 3 === 0) net.link.say({ t: 'room', room: net.room });
+  } else if (!net.room) { if (now - net.born > 12) quitRoom('ما لقيناش روم بهذا الـ code. تأكد منو مع صاحبك.'); else if (net.beat % 2 === 0) hello(); }
+  else { if (net.beat % 3 === 0 && (!m || !net.way)) net.link.say({ t: 'hi' }, net.room.host); if (!document.hidden && now - net.heard > (m && net.way ? 6 : 14)) hostGone(); }
+}
+function away(id) { // host: a friend left
+  const p = net.room.people.find(q => q.id === id); if (!p) return;
+  Room.leave(net.room, id, m); net.link.forget(id); delete net.last[id]; if (m) say(p.name + ' خرج', 'bot يلعب في بلاصتو', 2); castRoom();
+}
+function hostGone() { // friend: the host left, the next one in line takes over
+  const r = net.room; Room.leave(r, r.host, m); r.host = Room.nextHost(r); net.heard = clock(); net.way = null; if (!r.host) return quitRoom('الروم تسكرت');
+  if (r.host === myId) { net.role = 'host'; net.last = {}; if (m) { m.events.length = 0; for (const p of m.players) p.ai = {}; } }
+  net.from = null; net.link.setHost(r.host); if (m) say('صاحب الروم خرج', r.host === myId ? 'ضرك أنت صاحب الروم' : 'نكملو مع ' + r.people[0].name, 3); if (net.role === 'host') castRoom(); hall();
+}
+function lobby(d) {
+  const r = net.room;
+  if (net.role === 'host') {
+    if (d.t === 'room' && d.room && d.from !== myId && d.room.host === d.from && d.from < myId && d.room.people?.some(p => p.id === myId)) { net.role = 'friend'; net.room = null; return lobby(d); } // two hosts after a cut: one gives way
+    net.last[d.from] = clock(); const known = r.people.some(p => p.id === d.from);
+    if (d.t === 'hello') { if (!Room.join(r, d.from, d.name, m)) return net.link.say({ t: 'full' }, d.from); castRoom(); if (m) { names(); net.link.say(startMsg(), d.from); } }
+    else if (!known) { if (d.t === 'hi') net.link.say({ t: 'who' }, d.from); }
+    else if (d.t === 'bye') away(d.from);
+    else if (d.t === 'ready') { Room.setReady(r, d.from, d.v); castRoom(); begin(); }
+    else if (d.t === 'team') { Room.setTeam(r, d.from, d.v); castRoom(); }
+    return;
+  }
+  if (d.t === 'full') return quitRoom('الروم معمرة (8 لاعبين)');
+  if (d.t === 'who') return hello();
+  if (d.t === 'bye' && r && d.from === r.host) return hostGone();
+  if (d.t !== 'room' && d.t !== 'start') return;
+  const q = Room.cleanRoom(d.room); if (!q || q.host !== d.from || !q.people.some(p => p.id === myId)) { if (q && q.host === d.from && r) hello(); return; }
+  if (r && r.host !== q.host && r.people.some(p => p.id === r.host) && clock() - net.heard < 4) return; // our host is fine, ignore others
+  net.room = q; net.heard = clock(); net.link.setHost(q.host); names(); hall();
+  if (d.t === 'start') {
+    my = q.people.find(p => p.id === myId).slot; const mm = G.createMatch({ seed: 1, difficulty: ['easy', 'hard'].includes(d.lv) ? d.lv : 'normal', humans: Object.fromEntries(q.people.filter(p => p.slot >= 0).map(p => [p.slot, p.name])) });
+    if (my < 0 || !Room.applySnapshot(mm, d.s)) return; mm.events.length = 0; net.shots = mm.players[my].seq; net.k = 0; net.from = null; play(mm);
+  }
+}
+function begin() { if (net.role !== 'host' || net.room.started || !Room.canStart(net.room)) return; const mm = Room.startMatch(net.room, { seed: (Math.random() * 1e9) | 0, difficulty: opt.level }); my = net.room.people[0].id === myId ? net.room.people[0].slot : net.room.people.find(p => p.id === myId).slot; play(mm); net.link.say(startMsg()); }
+function play(mm) { m = mm; mode = 'play'; viewId = my; speed = 1; scoped = false; lastGun = ''; $('feed').replaceChildren(); clearInput(); resetPeople(); handle(); eyeY = floorY(me().x, me().z) + EYE; if (m.phase === 'buy') { say(...SIDE[me().team], 4); openShop(); } else show(null); }
+
+function data(from, d) {
+  if (net.role === 'host') {
+    net.last[from] = clock(); if (!m) return;
+    if (d.t === 'in') { const t = clock(); Room.applyInput(net.room, m, from, d, t - (net.lastIn[from] ?? t - .1)); net.lastIn[from] = t; } else if (d.t === 'shot') Room.applyShot(net.room, m, from, d); else if (d.t === 'do') Room.applyDo(net.room, m, from, d.k, d.v);
+    return;
+  }
+  if (from !== net.room?.host) return; net.heard = clock();
+  if (!m || (d.t !== 's' && d.t !== 'e')) return;
+  if (d.k > net.k) { net.k = d.k; receive(d.s); }
+  if (d.t === 'e') { for (const e of d.e) { const ok = v => v == null || (Number.isInteger(v) && v >= 0 && v < 8); if (!ok(e.id) || !ok(e.by) || (e.id === my && ['shot', 'act', 'reload', 'empty'].includes(e.type))) continue; m.events.push(e); } }
+}
+function receive(s) {
+  const p = me(), was = { x: p.x, z: p.z, yaw: p.yaw, pitch: p.pitch, act: p.act, moving: p.moving, hp: p.hp }, arms = { guns: p.guns, gun: p.gun, reload: p.reload, money: p.money }, round = m.round, t = clock(), old = m.players.map(q => ({ x: q.x, z: q.z, yaw: q.yaw, hp: q.hp }));
+  if (!Room.applySnapshot(m, s)) return;
+  const fresh = round !== m.round || was.hp <= 0;
+  if (!fresh) { if (Math.hypot(p.x - was.x, p.z - was.z) < 3) { p.x = was.x; p.z = was.z; } p.yaw = was.yaw; p.pitch = was.pitch; p.act = p.hp > 0 ? was.act : null; p.moving = was.moving; }
+  if (!fresh && t < net.hold) Object.assign(p, arms); else { const g = p.guns[p.gun]; g.mag = Math.max(0, g.mag - Math.max(0, net.shots - p.seq)); net.gun = p.gun; net.rl = p.reload > 0; }
+  const gap = Math.min(.4, Math.max(.05, t - (net.got || t))); net.got = t; net.gap = net.gap ? net.gap * .8 + gap * .2 : gap; net.t0 = t;
+  net.to = m.players.map(q => ({ x: q.x, z: q.z, yaw: q.yaw })); net.from = net.to.map((q, i) => fresh || old[i].hp <= 0 || Math.hypot(q.x - old[i].x, q.z - old[i].z) > 5 ? q : old[i]);
+}
+function friendTick(dt, raw) { // between two snapshots: slide the others, run my own timers
+  if (net.from) { const k = Math.min(1.15, (clock() - net.t0 + Math.min(.3, raw)) / (net.gap * 1.1)); m.players.forEach((p, i) => { if (i !== my) { const b = Room.blend(net.from[i], net.to[i], k); if (k <= 1 || G.isWalkable(b.x, b.z)) Object.assign(p, b); } }); }
+  const p = me(); p.cool = Math.max(0, p.cool - dt); p.bloom = Math.max(0, p.bloom - dt * .09); if (p.act) p.act.t += dt;
+  if (p.reload > 0 && (p.reload -= dt) <= 0) { const g = p.guns[p.gun], n = Math.min(WEAPONS[p.gun].mag - g.mag, g.reserve); g.mag += n; g.reserve -= n; p.reload = 0; net.hold = clock() + .5; }
+  m.clock = Math.max(0, m.clock - dt); if (m.bomb.state === 'planted') m.bomb.timer = Math.max(0, m.bomb.timer - dt);
+}
+function friendSend(dt) {
+  const p = me(), hold = () => { net.hold = clock() + (net.way === 'relay' ? 1.1 : .6); };
+  if (p.gun !== net.gun) { net.gun = p.gun; hold(); net.link.send({ t: 'do', k: 'gun', v: p.gun }); }
+  if (p.reload > 0 !== !!net.rl) { net.rl = p.reload > 0; if (net.rl) { hold(); net.link.send({ t: 'do', k: 'reload' }); } }
+  if ((net.sendT -= dt) > 0) return; net.sendT = .06;
+  net.link.send({ t: 'in', rd: m.round, x: p.x, z: p.z, yaw: p.yaw, pitch: p.pitch, mv: p.moving, a: p.act ? 1 : 0 }, true);
+}
+function hostSend(dt, ev) {
+  net.q = (net.q || []).concat(ev); if ((net.sendT -= dt) > 0) return; net.sendT = .06;
+  const s = Room.snapshot(m); net.k++; if (net.q.length) { net.link.cast({ t: 'e', k: net.k, s, e: net.q }); net.q = []; } else net.link.cast({ t: 's', k: net.k, s }, true);
+  if (m.phase === 'matchEnd' && net.room.started) { net.room.started = false; for (const p of net.room.people) p.ready = false; castRoom(); }
+}
+const shoot = () => { if (net?.role !== 'friend') return G.fire(m, my, { scoped }); const p = me(), gun = p.gun, s = G.fire(m, my, { scoped, dry: true }); if (s) net.link.send({ t: 'shot', n: ++net.shots, g: gun, y: p.yaw, r: s.rays.map(r => [r.x, r.y, r.z, r.n]), h: s.parts }); return s; };
+const purchase = id => { const ok = G.buy(m, my, id); if (ok && net?.role === 'friend') { net.gun = me().gun; net.hold = clock() + 1; net.link.send({ t: 'do', k: 'buy', v: id }); } return ok; };
+
+function hall() { // the room screen
+  const r = net?.room; if (!r || mode !== 'room') return;
+  $('rIn').hidden = true; $('rHall').hidden = false; put($('rShow'), net.code);
+  for (const [box, t] of [['rA', 'A'], ['rD', 'D']]) $(box).replaceChildren(...Array.from({ length: 4 }, (_, i) => { const p = r.people.filter(q => q.team === t)[i], d = document.createElement('div'); d.textContent = p ? p.name + (p.id === myId ? ' (أنت)' : '') : 'bot'; d.className = p ? p.ready ? 'ok' : '' : 'bot'; return d; }));
+  const mine = r.people.find(p => p.id === myId); $('rReady').setAttribute('aria-pressed', !!mine?.ready); put($('rReady'), mine?.ready ? 'واجد، نستناو' : 'واجد');
+  note(r.started ? 'راهم يلعبو، استنى شوية…' : r.people.length < 2 ? 'ابعث الرابط ولا الـ code لأصحابك' : r.people.every(p => p.ready) ? 'هيا!' : `${r.people.length} في الروم، المباراة تبدا كي الكل يضغط "واجد"` + (net.way === 'relay' ? ' (اتصال غير مباشر: أبطأ شوية)' : ''));
+}
+const tell = (t, v) => { const r = net.room; if (net.role === 'host') { t === 'ready' ? Room.setReady(r, myId, v) : Room.setTeam(r, myId, v); castRoom(); begin(); } else { t === 'ready' ? Room.setReady(r, myId, v) : Room.setTeam(r, myId, v); hall(); net.link.say({ t, v }, r.host); } };
+$('friends').onclick = () => openRoom(); $('rBack').onclick = () => { mode = 'menu'; show('menu'); };
+$('rMake').onclick = () => enter(Room.makeCode(), true);
+$('rJoin').onclick = () => { const c = Room.cleanCode($('rCode').value); $('rCode').value = c; Room.isCode(c) ? enter(c, false) : note('الـ code فيه 5 حروف وأرقام'); };
+$('rReady').onclick = () => { wide(); tell('ready', !net.room.people.find(p => p.id === myId)?.ready); };
+$('rSwap').onclick = () => tell('team', net.room.people.find(p => p.id === myId)?.team === 'A' ? 'D' : 'A');
+$('rQuit').onclick = () => quitRoom();
+$('rShare').onclick = async () => { const url = Room.inviteLink(location.href, net.code); try { if (navigator.share) return await navigator.share({ title: 'زنقة', text: 'أرواح نلعبو زنقة! الـ code: ' + net.code, url }); await navigator.clipboard.writeText(url); note('الرابط تنسخ، ابعثو لأصحابك'); } catch (e) { if (e.name !== 'AbortError') note(url); } };
+$('friends').hidden = !!self.claude; // the Claude preview blocks outside connections
+document.addEventListener('visibilitychange', () => {
+  if (!net?.room) return;
+  if (document.hidden) { if (net.role === 'host' && net.room.people.length > 1) { net.link.say({ t: 'bye' }); net.gone = true; } }
+  else if (net.gone) { net.gone = false; Object.assign(net, { role: 'friend', room: null, born: clock(), heard: clock(), way: null }); net.link.setHost(null); mode = 'room'; m = null; $('rIn').hidden = false; $('rHall').hidden = true; show('room'); note('راه يرجع للروم…'); hello(); }
+  else { net.heard = clock(); if (net.role === 'friend') net.link.say({ t: 'hi' }, net.room.host); }
+});
 
 /* ---------- One frame ---------- */
 function control(dt) {
   const p = me(); if (p.hp <= 0 || m.phase === 'buy' || !playing()) { p.moving = 0; trigger = false; return; }
   let x = stick.x + (keys.KeyD || 0) - (keys.KeyA || 0), y = stick.y + (keys.KeyS || 0) - (keys.KeyW || 0); const n = Math.hypot(x, y); if (n > 1) { x /= n; y /= n; }
   const kind = p.team === 'A' ? 'plant' : 'defuse';
-  if ((actHeld || keys.KeyE) && G.canAct(m, p, kind)) { G.startAction(m, 0, kind); x = y = 0; } else if (p.act) G.stopAction(m, 0);
+  if ((actHeld || keys.KeyE) && G.canAct(m, p, kind)) { G.startAction(m, my, kind); x = y = 0; } else if (p.act) G.stopAction(m, my);
   const v = RULES.speed * (scoped ? (WEAPONS[p.gun].scope ? .45 : .75) : p.gun === 'pistol' ? 1.06 : 1) * dt, s = Math.sin(p.yaw), c = Math.cos(p.yaw);
   const did = n > .12 ? G.move(p, (x * c + y * s) * v, (y * c - x * s) * v) : 0; p.moving = Math.min(1, did / v || 0);
   // touch help
@@ -523,7 +686,7 @@ function control(dt) {
     pull = [0, 0];
   }
   const w = WEAPONS[p.gun], auto = opt.auto && aimed && (!w.scope || scoped);
-  if ((firing && (w.auto || trigger)) || auto) { if (G.fire(m, 0, { scoped })) { trigger = false; if (w.scope) scoped = false; } else if (p.cool <= 0) trigger = false; }
+  if ((firing && (w.auto || trigger)) || auto) { if (shoot()) { trigger = false; if (w.scope) scoped = false; } else if (p.cool <= 0) trigger = false; }
   if (p.moving > .3 && (step += dt * p.moving) > .36) { step = 0; hiss(null, .1, 420, .07); }
 }
 function drawPeople(dt, now) {
@@ -535,7 +698,7 @@ function drawPeople(dt, now) {
     b.walk += dt * 10.5 * p.moving; const s = Math.sin(b.walk) * .65 * p.moving * (p.hp > 0 ? 1 : 0), sit = p.act ? .9 : 0;
     b.l.rotation.x = s + sit; b.r.rotation.x = -s; if (sit) b.tilt.position.y = -.25;
     b.rims.forEach(k => { k.geometry = k.parent.geometry; k.visible = !mine(p) && p.hp > 0; }); b.gun.geometry = gunGeo[p.gun]; b.gun.visible = p.hp > 0; b.gun.rotation.x = p.pitch * .8; b.mark.visible = mine(p) && p.hp > 0; b.sh.visible = p.hp > 0;
-    if (i && p.hp > 0 && p.moving > .5 && !first) { b.st = (b.st || 0) + dt; if (b.st > .37) { b.st = 0; hiss(p, .22, 480, .07); } }
+    if (i !== my && p.hp > 0 && p.moving > .5 && !first) { b.st = (b.st || 0) + dt; if (b.st > .37) { b.st = 0; hiss(p, .22, 480, .07); } }
   });
   const q = m.bomb; bombMesh.visible = q.state === 'dropped' || q.state === 'planted' || q.state === 'defused'; bombMesh.position.set(q.x, floorY(q.x, q.z), q.z);
   blink.visible = q.state === 'planted' && now % .5 < .25;
@@ -546,7 +709,7 @@ const mapC = $('map').getContext('2d'), base = document.createElement('canvas');
 function drawMap() {
   mapC.clearRect(0, 0, 238, 210); mapC.drawImage(base, 0, 0);
   const dot = (x, z, c, r) => { mapC.fillStyle = c; mapC.beginPath(); mapC.arc(x * 3.5, z * 3.5, r, 0, 7); mapC.fill(); };
-  for (const p of m.players) if (p.hp > 0 && p.id && (mine(p) || foeSeen.includes(p))) dot(p.x, p.z, mine(p) ? '#1769b5' : '#e5482d', 6);
+  for (const p of m.players) if (p.hp > 0 && p.id !== my && (mine(p) || foeSeen.includes(p))) dot(p.x, p.z, mine(p) ? '#1769b5' : '#e5482d', 6);
   const b = m.bomb, c = m.players.find(p => p.hasBomb); if (b.state === 'planted' || (me().team === 'A' && b.state === 'dropped')) dot(b.x, b.z, '#ff9d00', 8); else if (c && me().team === 'A') dot(c.x, c.z, '#ff9d00', 3.5);
   const v = m.players[viewId]; mapC.save(); mapC.translate(v.x * 3.5, v.z * 3.5); mapC.rotate(-v.yaw); mapC.fillStyle = '#07323c'; mapC.beginPath(); mapC.moveTo(0, -13); mapC.lineTo(9, 9); mapC.lineTo(-9, 9); mapC.fill(); mapC.fillStyle = '#ffc145'; mapC.beginPath(); mapC.moveTo(0, -9); mapC.lineTo(6, 6); mapC.lineTo(-6, 6); mapC.fill(); mapC.restore();
 }
@@ -570,15 +733,15 @@ function drawHud(dt) {
   if (key !== vitKey) { vitKey = key; const el = $('vit'); el.replaceChildren(); const add = (label, val, cls) => { const s = document.createElement('span'), b = document.createElement('b'); b.textContent = val; if (cls) s.className = cls; s.append(label + ' ', b); el.append(s); }; if (p.hp <= 0) add('تتفرج على', v.name); add('الصحة', Math.ceil(v.hp), v.hp < 30 ? 'low' : ''); if (v.armor > 0) add('جيلي', Math.ceil(v.armor)); add(w.name, v.reload > 0 ? '…' : `${g.reserve} / ${g.mag}`, g.mag <= w.mag * .2 ? 'low' : ''); add('دج', p.money); }
   const kind = u === 'A' ? 'plant' : 'defuse', can = G.canAct(m, p, kind); $('bAct').hidden = !can; if (!can) actHeld = false; put($('bAct'), kind === 'plant' ? 'ازرع' : 'فكك');
   $('bScope').hidden = p.hp <= 0; put($('bScope'), WEAPONS[p.gun].scope ? 'منظار' : 'قرّب'); for (const k of ['bFire', 'bFire2', 'bReload', 'bGun']) $(k).hidden = p.hp <= 0; $('bBuy').hidden = m.phase !== 'buy';
-  $('bFast').hidden = p.hp > 0 || m.phase !== 'live'; $('bFast').classList.toggle('on', speed > 1);
+  $('bFast').hidden = p.hp > 0 || m.phase !== 'live' || !!net; $('bFast').classList.toggle('on', speed > 1);
   drawMap();
 }
 function drawView(dt, now) {
-  if (me().hp <= 0) { const v = m.players[viewId]; if (!viewId || v.hp <= 0) { if ((swapT += dt) > (viewId ? .8 : 1.6)) { const q = m.players.find(p => p.hp > 0 && mine(p)); if (q) { viewId = q.id; eyeY = floorY(q.x, q.z) + EYE; } swapT = 0; } } }
+  if (me().hp <= 0) { const v = m.players[viewId]; if (viewId === my || v.hp <= 0) { if ((swapT += dt) > (viewId !== my ? .8 : 1.6)) { const q = m.players.find(p => p.hp > 0 && mine(p)); if (q) { viewId = q.id; eyeY = floorY(q.x, q.z) + EYE; } swapT = 0; } } }
   const p = m.players[viewId], b = people[viewId], w = WEAPONS[p.gun], dead = p.hp <= 0;
   const fy = floorY(p.x, p.z) + (dead ? .5 : p.act ? 1.05 : EYE); eyeY += (fy - eyeY) * Math.min(1, dt * (dead ? 5 : 13));
   shake = Math.max(0, shake - dt * 1.6); kick = Math.max(0, kick - dt * 6.5); bob += dt * 9.5 * p.moving; const sb = calm ? 0 : p.moving, sh = calm ? 0 : shake;
-  cam.position.set(viewId ? b.x : p.x, eyeY + Math.abs(Math.sin(bob)) * .035 * sb, viewId ? b.z : p.z);
+  cam.position.set(viewId !== my ? b.x : p.x, eyeY + Math.abs(Math.sin(bob)) * .035 * sb, viewId !== my ? b.z : p.z);
   cam.rotation.set(p.pitch + kick * .006 + (Math.random() - .5) * .05 * sh, p.yaw + (Math.random() - .5) * .05 * sh, dead ? .5 : 0);
   const fov = scoped ? (w.scope ? 20 : 42) : 68; if (Math.abs(cam.fov - fov) > .1) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 16); cam.updateProjectionMatrix(); }
   hand.visible = !dead && !(scoped && w.scope) && !p.act;
@@ -595,20 +758,22 @@ let last = performance.now(), slow = 0, count = 0;
 function frame(t) {
   requestAnimationFrame(frame);
   const raw = (t - last) / 1000, dt = Math.min(.05, raw); last = t; const now = t / 1000;
-  if (m && mode === 'play') {
-    for (let k = 0; k < speed; k++) { control(k ? 0 : dt); G.tick(m, dt); G.botsThink(m, dt); handle(); }
+  if (m && (mode === 'play' || net)) {
+    if (net?.role === 'friend') { friendTick(dt, raw); control(dt); handle(); if (m) friendSend(dt); }
+    else if (net) { control(dt); for (let left = Math.min(.25, raw); left > .0005; left -= .05) { const d = Math.min(.05, left); G.tick(m, d); G.botsThink(m, d); } const ev = m.events.slice(); handle(); hostSend(raw, ev); }
+    else for (let k = 0; k < speed; k++) { control(k ? 0 : dt); G.tick(m, dt); G.botsThink(m, dt); handle(); }
     drawPeople(dt, now); drawView(dt, now); drawHud(dt); effects(dt);
     slow += raw; if (++count === 40) { const a = slow / 40; if (a > .02 && ratio > .8) { ratio = Math.max(.8, ratio * .85); resize(); } slow = count = 0; }
-  } else if (mode === 'menu') {
+  } else if (mode === 'menu' || mode === 'room') {
     const a = calm ? 2.5 : 2.5 + Math.sin(now * .07) * .35; people.forEach(b => b.g.visible = false); bombMesh.visible = hand.visible = false;
     cam.position.set(33 + Math.sin(a) * 38, 23, 32 - Math.cos(a) * 40); cam.lookAt(24, 2, 24); if (cam.fov !== 50) { cam.fov = 50; cam.updateProjectionMatrix(); }
   }
   renderer.clear(); renderer.render(scene, cam);
-  if (hand.visible && mode !== 'menu') { renderer.clearDepth(); renderer.render(gunScene, gunCam); }
+  if (hand.visible && m) { renderer.clearDepth(); renderer.render(gunScene, gunCam); }
 }
-self.zenqa = { G, get m() { return m; }, start, look: (y, p = 0) => { me().yaw = y; me().pitch = p; }, pause };
-const boot = d => { show('menu'); if (d?.m) { try { start(d.m); } catch { mode = 'menu'; m = null; show('menu'); } } requestAnimationFrame(frame); };
-self.claude?.hot?.snapshot?.(() => (m && m.phase !== 'matchEnd' ? { m } : {}));
+self.zenqa = { G, get m() { return m; }, get net() { return net; }, get my() { return my; }, start, look: (y, p = 0) => { me().yaw = y; me().pitch = p; }, pause };
+const boot = d => { const code = Room.codeFromUrl(location.href); code && !self.claude ? openRoom(code) : show('menu'); if (d?.m) { try { start(d.m); } catch { mode = 'menu'; m = null; show('menu'); } } requestAnimationFrame(frame); };
+self.claude?.hot?.snapshot?.(() => (m && !net && m.phase !== 'matchEnd' ? { m } : {}));
 document.fonts?.load?.('40px Lalezar').catch(() => {});
 self.claude?.hot?.ready ? self.claude.hot.ready(boot) : boot(self.claude?.hot?.data ?? {});
 </script>
