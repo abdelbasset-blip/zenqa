@@ -534,7 +534,7 @@ const resume = () => { audio(); if (mode === 'end') { if (!net) return start(); 
 $('resume').onclick = resume; $('quit').onclick = () => { if (net) return quitRoom(); mode = 'menu'; m = null; show('menu'); };
 
 /* ---------- Playing with friends. The host's phone runs the match, see net.js and link.js ---------- */
-const NET = { url: 'https://gebtedcqlqusrrbttbho.supabase.co', key: 'sb_publishable_kAaM4Kp2BOVWUWXVAGtd7w_yXJDbHOC' }; // public key, made to be seen
+const NET = { url: 'https://ztsltxzijczlghxbymcy.supabase.co', key: 'sb_publishable_FNW994Dj2ibLvR5TG1Yjvw_6QRilukU' }; // public key, made to be seen
 let net = null;
 const clock = () => performance.now() / 1000;
 const myId = (() => { let v; try { v = sessionStorage.getItem('zenqa-id'); } catch {} v ||= Array.from(crypto.getRandomValues(new Uint32Array(3)), x => x.toString(36)).join('').slice(0, 16); try { sessionStorage.setItem('zenqa-id', v); } catch {} return v; })();
