@@ -3,83 +3,71 @@
 const INK = '#2b1c22';
 
 // One per place in the match (same order as the names in core.js: a fruit, a spice or a flower each).
+// Portraits are drawn around the middle of the face: eyes at y 6, chin at y 80. front, back: hair outlines.
 export const CAST = [
-  { name: 'فلفل',   hair: '#c8261c', hi: '#4f9a3a', eye: '#c98a12', skin: '#d99a6c', style: 'tuft',   eyes: 'sharp', extra: 'plaster' },
-  { name: 'قرنفل',  hair: '#c22f63', hi: '#f0739c', eye: '#8d2f7a', skin: '#e8b48c', style: 'long',   eyes: 'round', extra: 'flower' },
-  { name: 'زيتون',  hair: '#5c6b2a', hi: '#96a84a', eye: '#5b7a20', skin: '#b97c50', style: 'crop',   eyes: 'sleepy', extra: 'stubble' },
-  { name: 'تمرة',   hair: '#5a3218', hi: '#9a5f33', eye: '#7a4a1e', skin: '#c98d5e', style: 'curls',  eyes: 'round', extra: 'freckles' },
-  { name: 'ياسمين', hair: '#f3ead2', hi: '#ffffff', eye: '#2f8f86', skin: '#edc19c', style: 'braids', eyes: 'round', extra: 'star' },
-  { name: 'نعناع',  hair: '#2fa884', hi: '#7fe0bd', eye: '#1b7c63', skin: '#dca577', style: 'sweep',  eyes: 'sharp', extra: 'glasses' },
-  { name: 'رمانة',  hair: '#7d1430', hi: '#c43a56', eye: '#b3203c', skin: '#c98d5e', style: 'bun',    eyes: 'sharp', extra: 'mole' },
-  { name: 'لوزة',   hair: '#c79a5c', hi: '#ecc88f', eye: '#6b4a2a', skin: '#edc19c', style: 'bob',    eyes: 'sleepy', extra: 'blush' },
+  { name: 'فلفل', hair: '#b8202a', hi: '#ff7a5c', eye: '#d08a10', skin: '#d9a078', cut: 'choppy', stalk: true,
+    front: 'M-72 6 L-78 -34 L-94 -42 L-74 -66 L-80 -96 L-46 -98 L-34 -124 L-6 -106 L26 -128 L38 -102 L72 -100 L68 -72 L92 -50 L74 -34 L70 8 L58 -30 L46 -4 L34 -42 L12 0 L2 -44 L-22 -6 L-30 -44 L-52 -2 L-56 -30Z', lines: ['M-34 -100 L-30 -70', 'M22 -100 L30 -70', 'M52 -84 L54 -56'] },
+  { name: 'قرنفل', hair: '#a8286a', hi: '#f07ab0', eye: '#7a3aa0', skin: '#e6b48e', cut: 'tail', lash: true,
+    back: 'M30 -92 Q104 -150 122 -60 Q128 20 96 96 Q92 30 62 -30Z', front: 'M-70 20 Q-84 -40 -56 -82 Q-20 -116 26 -108 Q74 -96 72 -20 L66 22 L58 -24 L44 -50 Q10 -30 -18 -44 L-40 -28 L-46 -48 L-58 -16Z', lines: ['M-40 -84 Q10 -104 50 -74', 'M-50 -62 Q0 -84 58 -48'] },
+  { name: 'زيتون', hair: '#3c4420', hi: '#7f8f45', eye: '#6b7d24', skin: '#a96f45', cut: 'buzz', beard: true, brow: 6.5,
+    front: 'M-66 -22 L-70 -62 Q-56 -108 0 -108 Q56 -108 70 -62 L66 -22 L58 -54 Q30 -68 0 -66 Q-30 -68 -58 -54Z', lines: [] },
+  { name: 'تمرة', hair: '#4a2814', hi: '#a5683a', eye: '#8a5520', skin: '#bd8252', cut: 'curl',
+    front: 'M-66 -10 Q-90 -26 -76 -50 Q-98 -72 -68 -88 Q-68 -118 -36 -108 Q-18 -132 8 -114 Q36 -130 50 -104 Q82 -104 76 -74 Q98 -54 76 -36 Q86 -14 66 -8 L58 -40 Q46 -52 34 -40 Q20 -56 4 -42 Q-12 -58 -26 -42 Q-42 -54 -56 -38Z', lines: ['M-46 -92 q12 8 4 22', 'M-8 -102 q14 8 4 24', 'M36 -96 q12 10 2 22'] },
+  { name: 'ياسمين', hair: '#efe3c4', hi: '#ffffff', eye: '#1c8f86', skin: '#efc6a2', cut: 'long', lash: true, browc: '#a8925e', flower: true,
+    back: 'M-74 -40 Q-96 60 -78 150 L78 150 Q96 60 74 -40Z', front: 'M-74 60 Q-90 -30 -66 -72 Q-30 -118 20 -108 Q78 -96 78 -10 L74 62 L60 20 L56 -28 L30 -56 Q0 -6 -34 -2 L-22 -34 L-54 -4 L-60 24Z', lines: ['M-10 -106 Q10 -80 30 -56', 'M-40 -92 Q-52 -60 -54 -4'] },
+  { name: 'نعناع', hair: '#157a62', hi: '#5fe0b4', eye: '#147058', skin: '#c98d5e', cut: 'swept', glasses: true,
+    front: 'M-66 -18 L-72 -54 L-60 -88 L-34 -112 L-10 -108 L10 -130 L30 -112 L66 -112 L62 -90 L84 -70 L70 -52 L66 -14 L58 -48 Q30 -66 -10 -56 L-40 -36 L-58 -50Z', lines: ['M-30 -106 Q10 -96 40 -62', 'M8 -112 Q40 -98 60 -66'] },
+  { name: 'رمانة', hair: '#5c1030', hi: '#d8527a', eye: '#c21f48', skin: '#b97c50', cut: 'asym', lash: true, mole: true,
+    back: 'M-76 -30 Q-88 40 -66 70 L66 70 Q88 40 76 -30Z', front: 'M-70 66 Q-92 -20 -62 -76 Q-20 -120 34 -104 Q84 -84 78 0 L72 68 L56 40 L58 -10 L40 -40 L36 -4 L14 -40 Q-10 10 -14 46 Q-40 30 -52 34Z', lines: ['M20 -104 Q-20 -60 -30 34', 'M30 -104 Q24 -70 14 -40'] },
+  { name: 'لوزة', hair: '#a8733a', hi: '#edc78a', eye: '#5a7d8c', skin: '#e2ae84', cut: 'wave', lash: true,
+    back: 'M-70 -30 Q-104 20 -82 60 Q-100 90 -74 116 L-40 80 L40 80 L74 116 Q100 90 82 60 Q104 20 70 -30Z', front: 'M-68 40 Q-96 -10 -72 -58 Q-44 -116 14 -108 Q76 -102 78 -36 Q92 4 68 42 L62 -4 Q48 -38 16 -62 Q-14 -26 -56 -14Z', lines: ['M14 -106 Q18 -80 16 -62', 'M-50 -80 Q-66 -50 -58 -16', 'M52 -84 Q66 -56 66 -20'] },
 ];
 export const FACE = { w: 288, h: 200 };
 
 const dot = (g, x, y, rx, ry = rx, c) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); if (c) { g.fillStyle = c; g.fill(); } };
 const line = (g, w, c, ...pts) => { g.lineWidth = w; g.strokeStyle = c; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(...pts[0]); for (const p of pts.slice(1)) p.length === 4 ? g.quadraticCurveTo(...p) : g.lineTo(...p); g.stroke(); };
+const ink = (g, d, w, c = INK) => { g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = c; g.stroke(new Path2D(d)); };
+const shape = (g, c, d, w = 5) => { g.fillStyle = c; g.fill(new Path2D(d)); if (w) ink(g, d, w); };
 
-// Eyes, brows and mouth on a clear ground. mood: 0 calm, 1 blink, 2 fighting, 3 knocked out
-export function drawFace(g, c, mood = 0) {
-  g.save();
-  if (c.extra === 'freckles') for (const x of [-1, 1]) for (const [a, b] of [[58, 38], [70, 45], [82, 38]]) dot(g, 144 + x * a, 100 + b, 3.4, 3.4, '#8a4a2a99');
-  if (c.extra === 'blush' || c.extra === 'flower') for (const x of [-1, 1]) dot(g, 144 + x * 82, 142, 20, 9, '#e8604f66');
+// Eyes, brows, nose and mouth. mood: 0 calm, 1 blink, 2 fighting, 3 knocked out
+function features(g, c, mood) {
   for (const s of [-1, 1]) {
-    g.save(); g.translate(144 + s * 53, 98); g.scale(s, 1); // drawn as the eye on the right, outer corner at +x
-    if (mood === 3) { line(g, 9, INK, [-17, -17], [17, 17]); line(g, 9, INK, [17, -17], [-17, 17]); }
-    else if (mood === 1) line(g, 8, INK, [-25, 4], [0, 20, 27, 2]);
+    g.save(); g.translate(s * 30, 6); g.scale(s, 1);
+    if (mood === 3) { ink(g, 'M-13 -10 L13 10 M13 -10 L-13 10', 5.5); }
+    else if (mood === 1) ink(g, 'M-20 3 Q2 14 25 0', 5);
     else {
-      const top = { round: -33, sharp: -25, sleepy: -14 }[c.eyes], low = c.eyes === 'round' ? 30 : 26, tilt = c.eyes === 'sharp' ? -9 : 0;
-      const shape = () => { g.beginPath(); g.moveTo(-25, 2); g.quadraticCurveTo(-14, top - 4, 6, top); g.quadraticCurveTo(24, top + 4, 29, 2 + tilt); g.quadraticCurveTo(20, low, 0, low); g.quadraticCurveTo(-18, low, -25, 2); g.closePath(); };
-      shape(); g.fillStyle = '#fff'; g.fill(); g.save(); g.clip();
-      dot(g, 1, 0, 18, 27, c.eye); g.fillStyle = '#0004'; g.fillRect(-30, top - 6, 62, 20); dot(g, 1, 3, 8, 13, INK); dot(g, 1, 19, 10, 6, '#ffffff55'); dot(g, -5 * s, -10, 7, 8, '#fff'); dot(g, 7 * s, 12, 3.4, 3.4, '#fff');
-      g.restore(); line(g, 9, INK, [-26, 3], [-14, top - 4, 6, top], [24, top + 3, 32, tilt]); line(g, 5, INK, [27, 0 + tilt], [35, -9 + tilt]);
+      const top = mood === 2 ? -10 : -13, eye = `M-19 3 Q-10 ${top} 8 ${top} Q20 ${top + 2} 23 -5 Q17 13 0 13 Q-14 12 -19 3Z`;
+      g.fillStyle = '#fff'; g.fill(new Path2D(eye)); g.save(); g.clip(new Path2D(eye));
+      dot(g, 1, 0, 10, 14, c.eye); dot(g, 1, 1, 4.5, 7, INK); g.fillStyle = '#0005'; g.fillRect(-22, -16, 48, 9); dot(g, -3 * s, -5, 3.6, 3.6, '#fff'); g.restore();
+      ink(g, `M-20 4 Q-10 ${top - 1} 8 ${top - 1} Q20 ${top + 1} 27 -9`, c.lash ? 6.5 : 5.5); ink(g, 'M-8 14 Q6 16 17 8', 2.5); if (c.lash) ink(g, 'M24 -7 L33 -14', 3.5);
     }
-    const y = mood === 2 ? [-34, -50] : mood === 3 ? [-46, -36] : [-46, -47]; line(g, 8, c.style === 'braids' ? '#b9a67c' : c.hair, [-22, y[0]], [4, y[1] - 7, 28, y[1]]);
+    ink(g, mood === 2 ? 'M-20 -12 Q2 -24 26 -31' : mood === 3 ? 'M-20 -26 Q2 -30 26 -20' : 'M-20 -20 Q2 -31 26 -26', c.brow || 5, c.browc || c.hair);
+    if (c.glasses) { shape(g, '#c8f4ff2e', 'M-25 -10 h50 l-5 30 h-40Z', 3.6); }
     g.restore();
   }
-  line(g, 3.5, '#0004', [142, 128], [147, 132]);
-  if (mood === 2) { g.beginPath(); g.moveTo(122, 150); g.quadraticCurveTo(144, 144, 166, 150); g.quadraticCurveTo(160, 176, 144, 176); g.quadraticCurveTo(128, 176, 122, 150); g.fillStyle = '#8e1f2c'; g.fill(); g.lineWidth = 5; g.strokeStyle = INK; g.stroke(); g.fillStyle = '#fff'; g.fillRect(128, 150, 32, 6); }
-  else if (mood === 3) line(g, 6, INK, [126, 162], [132, 152, 138, 162], [144, 170, 150, 162], [156, 152, 162, 162]);
-  else line(g, 6, INK, [126, 154], [146, c.eyes === 'sleepy' ? 158 : 168, 164, 151]);
-  if (c.extra === 'plaster') { g.translate(222, 142); g.rotate(-.35); g.fillStyle = '#f4d9a8'; g.beginPath(); g.roundRect(-22, -8, 44, 16, 7); g.fill(); g.fillStyle = '#d9b277'; g.fillRect(-7, -8, 14, 16); }
-  if (c.extra === 'glasses') for (const s of [-1, 1]) { g.lineWidth = 6; g.strokeStyle = '#17333a'; g.beginPath(); g.roundRect(144 + s * 53 - 38, 62, 76, 72, 24); g.fillStyle = '#bff3ff26'; g.fill(); g.stroke(); if (s > 0) line(g, 6, '#17333a', [129, 92], [144, 86, 159, 92]); }
-  if (c.extra === 'mole') dot(g, 176, 142, 4, 4, INK);
-  if (c.extra === 'star') { g.fillStyle = '#2f8f86'; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 5 : 12; g.lineTo(66 + Math.cos(a) * r, 142 + Math.sin(a) * r); } g.fill(); }
-  if (c.extra === 'stubble') for (let i = 0; i < 26; i++) dot(g, 104 + (i % 13) * 6.6, 176 + (i > 12 ? 8 : 0) - Math.abs(i % 13 - 6) * 1.6, 1.8, 1.8, '#3a2a1a88');
-  g.restore();
+  if (c.glasses) ink(g, 'M-6 -6 L6 -6', 3.6);
+  ink(g, 'M3 22 L-3 34 L3 36', 3, '#7a3a30'); if (mood === 2) ink(g, 'M-4 -14 L-2 -6 M4 -14 L2 -6', 2.5, '#7a3a30');
+  if (mood === 2) { shape(g, '#7a1a26', 'M-15 48 Q0 44 17 47 Q14 62 1 62 Q-11 62 -15 48Z', 3.4); g.fillStyle = '#fff'; g.fillRect(-10, 48.5, 21, 4); }
+  else if (mood === 3) ink(g, 'M-13 56 Q-6 49 0 55 Q8 60 15 53', 3.6); else ink(g, 'M-13 53 Q2 58 16 50', 3.6);
+  if (c.mole) dot(g, 30, 42, 3, 3, INK);
+  if (c.beard) { g.fillStyle = '#2a2a1866'; g.fill(new Path2D('M-54 26 Q-44 34 -26 38 Q0 32 26 38 Q44 34 54 26 Q48 52 30 64 Q14 79 0 80 Q-14 79 -30 64 Q-48 52 -54 26Z M-15 46 Q0 41 17 45 L18 60 Q1 66 -15 60Z'), 'evenodd'); }
 }
+// The same features stretched over the front of the head in the game.
+export function drawFace(g, c, mood = 0) { g.save(); g.translate(FACE.w / 2, 92); g.scale(1.95, 1.6); features(g, c, mood); g.restore(); }
 
 // Head and shoulders in a 256 x 256 square.
 export function drawPortrait(g, c, mood = 0, coat = '#1f7a8c') {
-  const fill = (col, path) => { g.beginPath(); path(); g.closePath(); g.fillStyle = col; g.fill(); g.lineWidth = 6; g.strokeStyle = INK; g.lineJoin = 'round'; g.stroke(); };
-  const S = c.style; g.save();
-  if (S === 'long') fill(c.hair, () => { g.moveTo(40, 130); g.bezierCurveTo(24, 20, 232, 20, 216, 130); g.quadraticCurveTo(214, 200, 236, 250); g.lineTo(20, 250); g.quadraticCurveTo(42, 200, 40, 130); });
-  if (S === 'bob') fill(c.hair, () => { g.moveTo(38, 196); g.bezierCurveTo(14, 10, 242, 10, 218, 196); g.quadraticCurveTo(200, 216, 176, 206); g.lineTo(80, 206); g.quadraticCurveTo(56, 216, 38, 196); });
-  if (S === 'braids') for (const s of [-1, 1]) for (let i = 0; i < 4; i++) fill(c.hair, () => g.ellipse(128 + s * (94 + i * 2), 158 + i * 25, 18 - i * 2, 16, 0, 0, 7));
-  if (S === 'bun') fill(c.hair, () => g.ellipse(128, 34, 38, 30, 0, 0, 7));
-  if (S === 'curls') for (let i = 0; i < 11; i++) { const a = Math.PI * (.92 + i * .116); fill(c.hair, () => g.ellipse(128 + Math.cos(a) * 82, 128 + Math.sin(a) * 78, 27, 27, 0, 0, 7)); }
-  if (S === 'tuft') { // a red pepper: smooth, leaning to one side, with its green stalk
-    fill(c.hi, () => { g.moveTo(176, 34); g.quadraticCurveTo(186, 6, 216, 2); g.lineTo(222, 16); g.quadraticCurveTo(202, 20, 198, 44); });
-    fill(c.hair, () => { g.moveTo(44, 140); g.bezierCurveTo(20, 60, 90, 24, 160, 26); g.quadraticCurveTo(214, 22, 222, 60); g.quadraticCurveTo(228, 100, 212, 140); });
-  }
-  fill(coat, () => { g.moveTo(14, 262); g.quadraticCurveTo(34, 220, 104, 214); g.lineTo(152, 214); g.quadraticCurveTo(222, 220, 242, 262); });
-  fill(c.skin, () => { g.moveTo(108, 196); g.lineTo(110, 222); g.quadraticCurveTo(128, 236, 146, 222); g.lineTo(148, 196); });
-  for (const s of [-1, 1]) fill(c.skin, () => g.ellipse(128 + s * 78, 146, 12, 18, 0, 0, 7));
-  fill(c.skin, () => { g.moveTo(52, 118); g.bezierCurveTo(50, 40, 206, 40, 204, 118); g.quadraticCurveTo(206, 172, 172, 194); g.quadraticCurveTo(146, 214, 128, 214); g.quadraticCurveTo(110, 214, 84, 194); g.quadraticCurveTo(50, 172, 52, 118); });
-  g.save(); g.translate(128 - 144 * .6, 148 - 100 * .6); g.scale(.6, .6); drawFace(g, c, mood); g.restore();
-  const bangs = { // the front of the hair
-    tuft: () => { g.moveTo(44, 132); g.bezierCurveTo(34, 40, 120, 28, 170, 34); g.quadraticCurveTo(222, 44, 212, 128); g.quadraticCurveTo(206, 96, 184, 84); g.quadraticCurveTo(110, 122, 62, 92); g.quadraticCurveTo(50, 108, 44, 132); },
-    long: () => { g.moveTo(42, 150); g.bezierCurveTo(34, 22, 222, 22, 214, 150); g.quadraticCurveTo(206, 104, 176, 82); g.quadraticCurveTo(130, 108, 78, 98); g.quadraticCurveTo(52, 112, 42, 150); },
-    crop: () => { g.moveTo(48, 122); g.bezierCurveTo(38, 26, 218, 26, 208, 122); g.lineTo(196, 88); g.quadraticCurveTo(128, 70, 60, 88); },
-    curls: () => { g.moveTo(52, 118); for (const [x, y] of [[64, 82], [96, 98], [128, 80], [160, 98], [192, 82], [206, 118]]) g.quadraticCurveTo(x - 16, y + 20, x, y); g.bezierCurveTo(206, 30, 50, 30, 52, 118); },
-    braids: () => { g.moveTo(44, 142); g.bezierCurveTo(30, 24, 226, 24, 212, 142); g.quadraticCurveTo(200, 98, 128, 62); g.quadraticCurveTo(56, 98, 44, 142); },
-    sweep: () => { g.moveTo(46, 128); g.bezierCurveTo(24, 40, 96, 14, 150, 28); g.quadraticCurveTo(232, 30, 214, 132); g.quadraticCurveTo(204, 96, 178, 90); g.quadraticCurveTo(120, 112, 66, 84); g.quadraticCurveTo(50, 100, 46, 128); },
-    bun: () => { g.moveTo(48, 130); g.bezierCurveTo(36, 28, 220, 28, 208, 130); g.quadraticCurveTo(196, 84, 128, 74); g.quadraticCurveTo(60, 84, 48, 130); },
-    bob: () => { g.moveTo(42, 160); g.bezierCurveTo(28, 20, 228, 20, 214, 160); g.lineTo(204, 100); g.lineTo(52, 100); },
-  };
-  fill(c.hair, bangs[S]); line(g, 8, S === 'tuft' ? '#f0705a' : c.hi, [84, 58], [120, 40, 160, 52]);
-  if (S === 'long') for (let i = 0; i < 5; i++) dot(g, 196 + Math.cos(i * 1.257) * 11, 84 + Math.sin(i * 1.257) * 11, 9, 9, '#fff');
-  if (S === 'long') dot(g, 196, 84, 7, 7, '#ffc145');
+  g.save(); g.translate(128, 136); g.scale(.86, .86);
+  if (c.back) shape(g, c.hair, c.back);
+  shape(g, coat, 'M-124 144 Q-100 96 -40 84 L40 84 Q100 96 124 144Z'); shape(g, c.skin, 'M-22 50 L-24 92 L0 112 L24 92 L22 50Z'); shape(g, '#0003', 'M-22 56 Q0 86 22 56 L22 72 Q0 92 -22 72Z', 0);
+  for (const s of [-1, 1]) { g.save(); g.scale(s, 1); shape(g, '#fff4e0', 'M46 82 L22 78 L0 114 L14 134Z'); shape(g, c.skin, 'M60 -8 Q78 -18 74 8 Q70 28 57 26Z', 4); g.restore(); }
+  const head = 'M-62 -40 Q-64 20 -50 42 Q-30 68 0 80 Q30 68 50 42 Q64 20 62 -40 Q40 -86 0 -86 Q-40 -86 -62 -40Z';
+  shape(g, c.skin, head); g.save(); g.clip(new Path2D(head)); shape(g, '#a8483a38', 'M70 -90 L30 -60 Q44 10 12 84 L80 90Z', 0); shape(g, '#a8483a38', 'M-70 -70 L70 -70 L70 -22 Q0 -34 -70 -18Z', 0); g.restore();
+  features(g, c, mood);
+  shape(g, c.hair, c.front); g.save(); g.clip(new Path2D(c.front)); ink(g, 'M-52 -62 Q0 -92 50 -60', c.cut === 'buzz' ? 5 : 9, c.hi); g.restore(); for (const d of c.lines) ink(g, d, 2.6);
+  if (c.stalk) shape(g, '#4f9a3a', 'M30 -112 Q34 -132 56 -134 L60 -124 Q46 -122 44 -106Z', 4);
+  if (c.cut === 'tail') shape(g, '#ffc145', 'M36 -98 L58 -108 L66 -88 L46 -78Z', 4);
+  if (c.flower) { for (let i = 0; i < 5; i++) { g.save(); g.translate(58, -62); g.rotate(i * 1.257); shape(g, '#fff', 'M0 -4 Q10 -12 18 0 Q10 12 0 4Z', 2.5); g.restore(); } dot(g, 58, -62, 5, 5, '#ffc145'); }
   g.restore();
 }
 

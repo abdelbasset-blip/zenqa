@@ -400,24 +400,29 @@ for (const t in LOOK) {
   const L = LOOK[t];
   bodyGeo[t] = merged([
     [box, [0, 1.13, 0], N, [.44, .56, .25], L.coat], [box, [0, .84, 0], N, [.4, .1, .24], K], [box, [0, 1.15, .17], N, [.3, .36, .12], t === 'A' ? '#5a4a36' : '#17346e'],
-    [cyl, [0, 1.46, 0], N, [.13, .14, .13], '#b97c50'], [box, [0, 1.43, -.01], N, [.28, .08, .25], L.extra],
+    [cyl, [0, 1.47, 0], N, [.12, .16, .12], '#b97c50'], [box, [0, 1.43, -.01], N, [.28, .08, .25], L.extra],
     [box, [-.27, 1.24, -.06], [.7, 0, .1], [.13, .34, .14], L.coat], [box, [-.2, 1.14, -.27], [1.35, .35, 0], [.11, .32, .11], L.coat], [box, [.27, 1.24, -.06], [.7, 0, -.1], [.13, .34, .14], L.coat], [box, [.16, 1.14, -.27], [1.35, -.4, 0], [.11, .32, .11], L.coat],
     [ball, [-.12, 1.17, -.44], N, [.11, .11, .11], L.skin], [ball, [.08, 1.15, -.42], N, [.11, .11, .11], L.skin]]);
   legGeo[t] = merged([[box, [0, -.2, 0], N, [.17, .42, .2], L.leg], [box, [0, -.58, .01], N, [.15, .4, .17], L.leg], [box, [0, -.78, -.04], N, [.16, .1, .29], K]]);
 }
-// One head per place in the match: hair in the round, face from art.js, headband in the colour of the team.
-const HAIR = {
-  tuft: c => [[ball, [.03, .13, .02], [0, 0, -.25], [.36, .24, .36], c.hair], [ball, [.09, .22, .02], [0, 0, -.5], [.2, .16, .2], c.hair], [cyl, [.14, .3, .02], [0, 0, -.5], [.045, .13, .045], c.hi], [cone, [.115, .26, .02], [0, 0, -.5], [.13, .05, .13], c.hi]],
-  long: c => [[box, [0, -.12, .13], [.1, 0, 0], [.36, .46, .12], c.hair], [ball, [.15, .12, -.12], N, [.09, .09, .06], '#fff'], [ball, [.15, .12, -.15], N, [.035, .035, .035], '#ffc145']],
-  crop: c => [[box, [0, .15, -.09], [.3, 0, 0], [.3, .07, .14], c.hi]],
-  curls: c => [...Array(13)].map((_, i) => { const a = i * 2.4, y = .19 - i * .022; return [ball, [Math.cos(a) * (.1 + i * .007), y, Math.abs(Math.sin(a)) * (.1 + i * .007) - (i < 5 ? .06 : 0)], N, [.15, .14, .15], i % 4 ? c.hair : c.hi]; }),
-  braids: c => [-1, 1].flatMap(s => [0, 1, 2, 3].map(i => [ball, [s * (.2 + i * .008), -.06 - i * .085, .04], N, [.11 - i * .012, .11, .11 - i * .012], i % 2 ? c.hi : c.hair])),
-  sweep: c => [[ball, [.08, .15, -.1], [0, 0, -.5], [.3, .14, .2], c.hair], [ball, [-.09, .17, -.06], [0, 0, .3], [.22, .12, .2], c.hi]],
-  bun: c => [[ball, [0, .25, .05], N, [.2, .18, .2], c.hair], [cyl, [0, .18, .04], N, [.13, .03, .13], c.hi]],
-  bob: c => [[ball, [-.15, -.05, .05], N, [.14, .34, .28], c.hair], [ball, [.15, -.05, .05], N, [.14, .34, .28], c.hair], [box, [0, -.08, .14], N, [.3, .26, .1], c.hair], [box, [0, .12, -.155], [.25, 0, 0], [.27, .08, .06], c.hi]],
+// One head per place in the match: narrow with a pointed chin, hair made of locks, face from art.js.
+const taper = (geo, w, h, d) => { const a = geo.attributes.position; for (let i = 0; i < a.count; i++) { const y = a.getY(i) * 2, k = y < .1 ? 1 - .42 * Math.pow((.1 - y) / 1.1, 1.5) : 1; a.setXYZ(i, a.getX(i) * w * k, a.getY(i) * h, a.getZ(i) * d * (y < 0 ? 1 - .16 * y * y : 1)); } geo.computeVertexNormals(); return geo; };
+const skull = taper(new THREE.SphereGeometry(.5, 16, 12), .285, .37, .315), spike = new THREE.ConeGeometry(.5, 1, 5), UP = new THREE.Vector3(0, 1, 0);
+const lock = (x, y, z, dx, dy, dz, len, w, c, thin = .55) => { const d = new THREE.Vector3(dx, dy, dz).normalize(), e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, d)); return [spike, [x + d.x * len / 2, y + d.y * len / 2, z + d.z * len / 2], [e.x, e.y, e.z], [w, len, w * thin], c]; };
+const cap = (c, s = 1.1) => [skull, [0, .032, .03], N, [s, 1, 1.06], c.hair], fringe = (c, l) => l.map(([x, len, w, lean = 0], i) => lock(x, .128, -.1575 * Math.sqrt(Math.max(.05, 1 - (x / .148) ** 2)) + .004, lean, -1, Math.abs(x) > .1 ? .12 : -.06, len, w, i % 3 === 1 ? c.hi : c.hair, .5));
+const CUT = {
+  choppy: c => [cap(c), ...fringe(c, [[-.1, .13, .07], [-.05, .11, .07, .1], [.0, .13, .07, -.1], [.055, .11, .07], [.105, .14, .07]]), ...[...Array(12)].map((_, i) => { const a = i * 2.4, k = .03 + i * .009; return lock(Math.cos(a) * k, .15 - i * .008, Math.sin(a) * k + .03, Math.cos(a) * .9, .9 - i * .05, Math.sin(a) * .9 + .25, .15, .1, i % 4 ? c.hair : c.hi, .8); }), lock(.03, .2, .02, .4, 1, 0, .09, .03, '#4f9a3a', 1)],
+  tail: c => [cap(c), ...fringe(c, [[-.14, .2, .06], [-.08, .09, .09, .4], [-.01, .09, .09, .5], [.07, .08, .09, .5], [.14, .19, .06]]), [box, [0, .15, .16], [.4, 0, 0], [.07, .06, .06], '#ffc145'], lock(0, .15, .17, 0, -.25, 1, .16, .13, c.hair, .9), lock(0, .12, .25, 0, -1, .25, .42, .13, c.hair, .8), lock(.02, .1, .27, .1, -1, .15, .34, .07, c.hi, .8)],
+  buzz: c => [cap(c, 1.04)],
+  curl: c => [cap(c), ...[...Array(20)].map((_, i) => { const a = i * 2.4, y = .19 - i * .0085, k = .05 + i * .0052; return [ball, [Math.cos(a) * k, y, Math.sin(a) * k * 1.05 + (y < .12 ? .035 : .01)], N, [.085, .08, .085], i % 5 ? c.hair : c.hi]; })],
+  long: c => [cap(c), ...fringe(c, [[-.142, .3, .07], [-.075, .11, .1, .35], [.0, .1, .1, .5], [.075, .09, .09, .5], [.142, .3, .07]]), [box, [0, -.1, .13], [.06, 0, 0], [.27, .44, .07], c.hair], [box, [0, -.13, .172], [.06, 0, 0], [.09, .34, .02], c.hi], [ball, [.125, .1, -.07], N, [.06, .06, .05], '#fff'], [ball, [.142, .1, -.085], N, [.025, .025, .025], '#ffc145']],
+  swept: c => [cap(c, 1.06), ...[-.09, -.045, 0, .045, .09].map((x, i) => lock(x, .13, -.12 + Math.abs(x) * .3, .35, .55, 1, .24, .1, i % 2 ? c.hi : c.hair, .7)), lock(.06, .17, -.04, .9, .5, .4, .15, .09, c.hair, .7)],
+  asym: c => [cap(c), ...fringe(c, [[-.135, .3, .09], [-.09, .24, .1, .05], [-.045, .19, .1, .02], [.03, .08, .1, .5], [.09, .08, .08, .4], [.142, .26, .07]]), [box, [0, -.05, .12], N, [.27, .26, .09], c.hair]],
+  wave: c => [cap(c), ...fringe(c, [[-.142, .24, .08], [-.06, .09, .12, -.6], [.05, .09, .12, .6], [.142, .24, .08]]), ...[-1, 1].flatMap(s => [0, 1, 2].map(i => [ball, [s * (.13 + (i % 2) * .02), -.06 - i * .075, .05], N, [.09, .12, .15], i % 2 ? c.hi : c.hair])), [box, [0, -.09, .13], N, [.25, .3, .07], c.hair]],
 };
-const headGeo = CAST.map(c => { const o = {}; for (const t in LOOK) o[t] = merged([[ball, [0, 0, 0], N, [.38, .41, .37], c.skin], [ball, [0, .045, .028], N, [.42, .4, .4], c.hair], [ball, [-.19, -.02, 0], N, [.05, .09, .07], c.skin], [ball, [.19, -.02, 0], N, [.05, .09, .07], c.skin], [cyl, [0, .085, .004], [-.1, 0, 0], [.425, .045, .415], t === 'D' ? '#2f74ff' : '#ff6a1a'], ...HAIR[c.style](c)]); return o; });
-const faceGeo = new THREE.SphereGeometry(.5, 18, 12, Math.PI * 1.5 - 1.14, 2.28, .86, 1.5); faceGeo.scale(.4, .43, .395);
+const headGeo = CAST.map(c => { const g = merged([[skull, N, N, [1, 1, 1], c.skin], [ball, [-.142, -.01, .01], N, [.03, .075, .05], c.skin], [ball, [.142, -.01, .01], N, [.03, .075, .05], c.skin], ...CUT[c.cut](c)]); return { A: g, D: g }; });
+const headRim = CAST.map(c => merged([cap(c, 1.08), [skull, N, N, [1, 1, 1], c.skin], ...(/long|asym|wave/.test(c.cut) ? [[box, [0, c.cut === 'asym' ? -.04 : -.1, .1], N, [.29, c.cut === 'long' ? .42 : .3, .14], c.hair]] : [])])); // one clean outline, not one per lock
+const faceGeo = taper(new THREE.SphereGeometry(.5, 20, 14, Math.PI * 1.5 - 1.14, 2.28, .86, 1.5), .291, .376, .323);
 const faceMat = CAST.map(c => { const t = tex(FACE.w * 2, FACE.h * 2, g => { for (let i = 0; i < 4; i++) { g.save(); g.translate(i % 2 * FACE.w, (i >> 1) * FACE.h); g.beginPath(); g.rect(0, 0, FACE.w, FACE.h); g.clip(); drawFace(g, c, i); g.restore(); } }); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(.5, .5); return lam({ map: t, transparent: true, alphaTest: .35, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: .12 }); });
 const shots = {}, portrait = (id, mood = 0, team = 'D') => { const k = id + '-' + mood + team; if (!shots[k]) { const c = document.createElement('canvas'); c.width = c.height = 256; drawPortrait(c.getContext('2d'), CAST[id], mood, team === 'D' ? '#2456b8' : '#a8431f'); shots[k] = c; } const o = document.createElement('canvas'); o.width = o.height = 256; o.getContext('2d').drawImage(shots[k], 0, 0); return o; };
 const shade = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: .45, polygonOffset: true, polygonOffsetFactor: -3, map: tex(64, 64, g => { const l = g.createRadialGradient(32, 32, 4, 32, 32, 31); l.addColorStop(0, '#000'); l.addColorStop(1, '#0000'); g.fillStyle = l; g.fillRect(0, 0, 64, 64); }) });
@@ -427,8 +432,8 @@ const markT = tex(64, 64, g => { g.fillStyle = '#8cc8ff'; g.strokeStyle = '#0732
 const people = [...Array(8)].map((_, id) => {
   const g = new THREE.Group(), tilt = new THREE.Group(), body = new THREE.Mesh(bodyGeo.A, vcol), l = new THREE.Mesh(legGeo.A, vcol), r = new THREE.Mesh(legGeo.A, vcol), gun = new THREE.Mesh(gunGeo.pistol, vcol);
   l.position.set(-.11, .84, 0); r.position.set(.11, .84, 0); gun.position.set(-.02, 1.22, -.42); tilt.add(body, l, r, gun);
-  const head = new THREE.Mesh(headGeo[id].A, vcol), face = new THREE.Mesh(faceGeo, faceMat[id]); head.position.set(0, 1.69, -.01); head.add(face); tilt.add(head);
-  const rims = [body, l, r, head].map(o => { const k = new THREE.Mesh(o.geometry, rim); o.add(k); return k; });
+  const head = new THREE.Mesh(headGeo[id].A, vcol), face = new THREE.Mesh(faceGeo, faceMat[id]); head.position.set(0, 1.68, -.015); head.add(face); tilt.add(head);
+  const rims = [body, l, r, head].map(o => { const k = new THREE.Mesh(o.geometry, rim); if (o === head) k.userData.own = headRim[id]; o.add(k); return k; });
   const sh = new THREE.Mesh(plane, shade); sh.rotation.x = -Math.PI / 2; sh.position.y = .03; sh.scale.setScalar(1);
   const mark = new THREE.Sprite(new THREE.SpriteMaterial({ map: markT, depthTest: false, sizeAttenuation: false })); mark.position.y = 2.2; mark.scale.setScalar(.028);
   g.add(tilt, sh, mark); scene.add(g); return { g, rims, head, face, mood: 0, tilt, body, l, r, gun, sh, mark, walk: 0, fall: 0, y: 0, x: 0, z: 0 };
@@ -814,7 +819,7 @@ function drawPeople(dt, now) {
     b.l.rotation.x = s + sit; b.r.rotation.x = -s; if (sit) b.tilt.position.y = -.25;
     const mood = p.hp <= 0 ? 3 : p.cool > 0 || p.bloom > .004 ? 2 : (now + i * 1.7) % 3.6 < .13 ? 1 : 0, map = b.face.material.map; if (mood !== b.mood || !map.userData.set) { b.mood = mood; map.userData.set = 1; map.offset.set(mood % 2 * .5, mood < 2 ? .5 : 0); }
     b.head.rotation.x = p.hp > 0 ? -p.pitch * .6 : 0;
-    b.rims.forEach(k => { k.geometry = k.parent.geometry; k.visible = !mine(p) && p.hp > 0; }); b.gun.geometry = gunGeo[p.gun]; b.gun.visible = p.hp > 0; b.gun.rotation.x = p.pitch * .8; b.mark.visible = mine(p) && p.hp > 0; b.sh.visible = p.hp > 0;
+    b.rims.forEach(k => { k.geometry = k.userData.own || k.parent.geometry; k.visible = !mine(p) && p.hp > 0; }); b.gun.geometry = gunGeo[p.gun]; b.gun.visible = p.hp > 0; b.gun.rotation.x = p.pitch * .8; b.mark.visible = mine(p) && p.hp > 0; b.sh.visible = p.hp > 0;
     if (i !== my && p.hp > 0 && p.moving > .5 && !first) { b.st = (b.st || 0) + dt; if (b.st > .37) { b.st = 0; hiss(p, .22, 480, .07); } }
   });
   const q = m.bomb; bombMesh.visible = q.state === 'dropped' || q.state === 'planted' || q.state === 'defused'; bombMesh.position.set(q.x, floorY(q.x, q.z), q.z);
